@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Security.Cryptography;
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -49,27 +49,30 @@ public class Tools
 
         return bytes;
     }
-    
-    /// 3DES加密
+
     /// <summary>
     /// 3DES 加密（ECB 模式，无填充）—— 智能卡场景常用
     /// </summary>
-    /// <param name="key">24字节密钥</param>
-    /// <param name="data">8字节倍数的明文</param>
+    /// <param name="data">8 字节倍数的明文</param>
+    /// <param name="key">8 / 16 / 24 字节密钥（8 字节按 KKK 扩展，16 字节按 K1K2K1 扩展）</param>
     /// <returns>密文</returns>
-    public static byte[] EncryptEcb(byte[] data, byte[] key)
+    public static byte[] EncryptEcb(byte[] data, byte[] key) => ProcessEcb(data, key, true);
+
+    /// <summary>
+    /// 3DES 解密（ECB 模式，无填充），参数与 <see cref="EncryptEcb"/> 相同
+    /// </summary>
+    /// <param name="data">8 字节倍数的密文</param>
+    /// <param name="key">8 / 16 / 24 字节密钥</param>
+    /// <returns>明文</returns>
+    public static byte[] DecryptEcb(byte[] data, byte[] key) => ProcessEcb(data, key, false);
+
+    private static byte[] ProcessEcb(byte[] data, byte[] key, bool encrypt)
     {
-        if (key.Length == 8)
-        {
-            byte[] k24 = new byte[24];
-            Array.Copy(key, 0, k24, 0, 8);
-            Array.Copy(key, 0, k24, 8, 8);
-            Array.Copy(key, 0, k24, 16, 8);
-            key = k24;
-        }
+        if (data.Length % 8 != 0)
+            throw new ArgumentException("3DES 数据长度必须为 8 的倍数", nameof(data));
 
         var engine = new DesEdeEngine();
-        engine.Init(true, new KeyParameter(key));
+        engine.Init(encrypt, new KeyParameter(ExpandKey(key)));
 
         byte[] output = new byte[data.Length];
         for (int i = 0; i < data.Length; i += 8)
@@ -77,4 +80,14 @@ public class Tools
         return output;
     }
 
+    /// <summary>
+    /// 统一成 24 字节 3DES 密钥：8 字节 → K|K|K，16 字节 → K1|K2|K1
+    /// </summary>
+    private static byte[] ExpandKey(byte[] key) => key.Length switch
+    {
+        8 => [..key, ..key, ..key],
+        16 => [..key, ..key[..8]],
+        24 => key,
+        _ => throw new ArgumentException("3DES 密钥长度必须为 8 / 16 / 24 字节", nameof(key))
+    };
 }

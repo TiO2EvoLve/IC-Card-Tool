@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="200"
+             xmlns:vm="using:D8_Demo.ViewModels"
+             x:DataType="vm:FmcosResultViewModel"
+             x:Class="D8_Demo.Views.UserControl.FmcosResultView">
+    <!-- 复旦（FMCOS，含 M1 / UL）特有的内容；芯片型号显示在上方“检测结果”那一行 -->
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="返回值: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
+            <TextBox Grid.Column="1" MinWidth="200" Text="{Binding Response}" IsReadOnly="True"></TextBox>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="外部认证：" VerticalAlignment="Center"></TextBlock>
+            <ToggleSwitch IsChecked="{Binding IsAuth}"></ToggleSwitch>
+            <StackPanel.Styles>
+                <Style Selector="Ellipse.auth-true">
+                    <Setter Property="Fill" Value="Green" />
+                </Style>
+
+                <Style Selector="Ellipse.auth-false">
+                    <Setter Property="Fill" Value="Red" />
+                </Style>
+            </StackPanel.Styles>
+
+            <Ellipse Width="24"
+                     Height="24"
+                     VerticalAlignment="Center"
+                     Classes.auth-true="{Binding AuthCheck}"
+                     Classes.auth-false="{Binding !AuthCheck}" />
+            <TextBlock Text="{Binding TryCount,StringFormat='次数：{0:C}'}"
+                       IsVisible="{Binding TryCount,Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       VerticalAlignment="Center" MinWidth="20"></TextBlock>
+            <TextBlock Text="{Binding Respon,StringFormat='返回：{0:C}'}"
+                       IsVisible="{Binding Respon,Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       VerticalAlignment="Center" MinWidth="20"></TextBlock>
+        </StackPanel>
+    </Grid>
+</UserControl>

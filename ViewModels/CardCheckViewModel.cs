@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Avalonia.Media;
 using D8_Demo.Enum;
 using D8_Demo.Models;
-using D8_Demo.Service;
+using D8_Demo.Service.Chip;
 using D8_Demo.Tool;
 using MsBox.Avalonia;
 using ReactiveUI;
@@ -15,48 +15,55 @@ using ReactiveUI.SourceGenerators;
 
 namespace D8_Demo.ViewModels;
 
+/// <summary>
+/// 芯片检测：只负责「寻卡 → 取卡特征 → 交给厂商判定服务 → 分发给对应厂商面板」，
+/// 不含任何厂商协议细节；华翼与复旦的判定分别在
+/// <see cref="HycosChipReader"/> / <see cref="FmcosChipReader"/> 中，互不引用。
+/// </summary>
 public partial class CardCheckViewModel : ReactiveObject
 {
     private readonly CardHelper _cardHelper;
     private readonly ContentViewModel _contentViewModel;
     private readonly SettingsManage _settingsManage;
-    private readonly CardErrorService _cardErrorService;
+    private readonly ChipIdentificationService _chipIdentification;
+
+    /// <summary>华翼判定结果缓存（按 UID）：同一张卡只握手一次，避免轮询反复认证。</summary>
+    private readonly Dictionary<string, ChipInfo> _hycosCache = new();
+
+    /// <summary>本轮 APDU 收发记录，只在首次识别某张卡时输出到日志，便于现场比对。</summary>
+    private readonly List<string> _apduTrace = new();
+
     private CancellationTokenSource? _cts;
     private Task? _runningTask;
-    private ulong _lastAuthUid;
+    private ulong _lastReportedUid;
 
     [Reactive] private IImmutableSolidColorBrush _findCard = Brushes.Red;
-    [Reactive] private string? _returnValue;
-    [Reactive] private string? _cardType = "未检测到卡片";
-    [Reactive] private string? _ATS = string.Empty;
-    [Reactive] private string? _ATQA = string.Empty;
-    [Reactive] private string? _SAK = string.Empty;
+
+    /// <summary>检测结果一句话结论：芯片型号（如 FM1280-2164 / A4_V2）；无卡、停止时是提示语。</summary>
+    [Reactive] private string _status = "未检测到卡片";
+
+    [Reactive] private string _ats = string.Empty;
+    [Reactive] private string _atqa = string.Empty;
+    [Reactive] private string _sak = string.Empty;
     [Reactive] private int _lastDuration;
     [Reactive] private int _count;
     [Reactive] private CardCheckType _cardCheckType = CardCheckType.Unknown;
-    //是否进行外部认证
-    [Reactive] private bool _isAuth;
-    //认证是否成功
-    [Reactive] private bool _authCheck;
-    //可尝试次数
-    [Reactive] private string _tryCount = string.Empty;
-    //返回值对应的响应信息
-    [Reactive] private string _respon = string.Empty;
-    //标识是否正在检测中
+
+    /// <summary>标识是否正在检测中。</summary>
     [Reactive] private bool _isChecking;
 
-    //表示当前检测的卡片类型
+    /// <summary>结果区是否显示华翼面板（否则显示复旦面板）。</summary>
+    [Reactive] private bool _isHycosPanel;
+
+    /// <summary>复旦 / 非华翼卡结果面板。</summary>
+    public FmcosResultViewModel Fmcos { get; }
+
+    /// <summary>华翼卡结果面板。</summary>
+    public HycosResultViewModel Hycos { get; }
+
     public bool IsCpu => CardCheckType == CardCheckType.Cpu;
     public bool IsM1 => CardCheckType == CardCheckType.M1;
     public bool IsUl => CardCheckType == CardCheckType.Ul;
-
-    private static readonly IReadOnlyDictionary<string, string> ChipType = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["331A1"] = "FM1280-331-A1", ["334A1"] = "FM1280-334-A1", ["169A3"] = "FM1280-169-A3",
-        ["331E1"] = "FM1280-331-E1", ["169C1"] = "FM1280-169-C1", ["2164"] = "FM1280-2164",
-        ["2165"] = "FM1280-2165", ["165C1"] = "FM1280-165-C1", ["102A1"] = "FM1280-102-A1",
-        ["137C3"] = "FM1280-137-C3", ["160110A1"] = "FM1216-110-A1", ["160109A1"] = "FM1216-109-A1"
-    };
 
     public ObservableCollection<CardTable> Tables { get; } =
     [
@@ -64,12 +71,22 @@ public partial class CardCheckViewModel : ReactiveObject
         new() { Name = "UL", Atqa = "44", Sak = "00" }, new() { Name = "CPU", Atqa = "8", Sak = "20" }
     ];
 
-    public CardCheckViewModel(CardHelper cardHelper, ContentViewModel contentViewModel, SettingsManage settingsManage, CardErrorService cardErrorService)
+    public CardCheckViewModel(CardHelper cardHelper, ContentViewModel contentViewModel, SettingsManage settingsManage,
+        ChipIdentificationService chipIdentification, FmcosResultViewModel fmcos, HycosResultViewModel hycos)
     {
         _cardHelper = cardHelper;
         _contentViewModel = contentViewModel;
         _settingsManage = settingsManage;
-        _cardErrorService = cardErrorService;
+        _chipIdentification = chipIdentification;
+        Fmcos = fmcos;
+        Hycos = hycos;
+
+        // 采集 APDU 收发记录（有上限，避免长时间运行时累积）
+        _cardHelper.ApduSink = line =>
+        {
+            if (_apduTrace.Count < 256) _apduTrace.Add(line);
+        };
+
         this.WhenAnyValue(x => x.CardCheckType).Subscribe(_ =>
         {
             this.RaisePropertyChanged(nameof(IsCpu));
@@ -81,7 +98,12 @@ public partial class CardCheckViewModel : ReactiveObject
     [ReactiveCommand]
     private async Task CheckChipType()
     {
-        if (!_cardHelper.isConnected) { await ShowMessage("警告", "请先打开端口"); return; }
+        if (!_cardHelper.isConnected)
+        {
+            await ShowMessage("警告", "请先打开端口");
+            return;
+        }
+
         if (_cts != null) return;
         _cts = new CancellationTokenSource();
         IsChecking = true;
@@ -96,14 +118,19 @@ public partial class CardCheckViewModel : ReactiveObject
         var cts = _cts;
         if (cts == null) return;
         await cts.CancelAsync();
-        try { await (_runningTask ?? Task.CompletedTask).WaitAsync(timeout ?? TimeSpan.FromSeconds(2), cts.Token); }
-        catch (TimeoutException) { }
+        try
+        {
+            await (_runningTask ?? Task.CompletedTask).WaitAsync(timeout ?? TimeSpan.FromSeconds(2));
+        }
+        catch (TimeoutException)
+        {
+        }
         finally
         {
             FindCard = Brushes.Red;
             Count = 0;
-            Clear();
-            CardType = "已停止检测";
+            ShowNoCard();
+            Status = "已停止检测";
         }
     }
 
@@ -115,28 +142,41 @@ public partial class CardCheckViewModel : ReactiveObject
             {
                 var stopwatch = Stopwatch.StartNew();
                 if (!_cardHelper.isConnected) break;
-                if (!_cardHelper.Reset()) { Clear(); CardType = "未检测到卡片"; await Delay(token); continue; }
+
+                if (!_cardHelper.Reset())
+                {
+                    ShowNoCard();
+                    await Delay(token);
+                    continue;
+                }
+
                 var cardUid = _cardHelper.FindCard();
-                if (cardUid == 0) { Clear(); CardType = "未检测到卡片"; await Delay(token); continue; }
+                if (cardUid == 0)
+                {
+                    ShowNoCard();
+                    await Delay(token);
+                    continue;
+                }
 
                 FindCard = Brushes.LimeGreen;
-                ATQA = _cardHelper.Request();
+                Atqa = _cardHelper.Request();
                 var uid = _cardHelper.Anticoll();
-                if (!string.IsNullOrEmpty(uid)) SAK = _cardHelper.Select(uid);
-                CardCheckType = SAK switch { "08" or "18" => CardCheckType.M1, "00" => CardCheckType.Ul, "20" => CardCheckType.Cpu, _ => CardCheckType.Unknown };
-                var ats = _cardHelper.ResetHex();
-                if (string.IsNullOrEmpty(ats)) M1OrUL(ATQA ?? string.Empty, SAK ?? string.Empty);
-                else
+                Sak = string.IsNullOrEmpty(uid) ? string.Empty : _cardHelper.Select(uid);
+                CardCheckType = Sak switch
                 {
-                    //防止外部认证多次导致锁卡
-                    if (IsAuth && cardUid != _lastAuthUid) { _lastAuthUid = cardUid; AuthCheck = CheckAuth(); }
-                    ATS = ats;
-                    _cardHelper.APDU("00A404000C54656D706F726172792E4D46");
-                    var response = _cardHelper.APDU("80CA00F10A");
-                    if (response == null) ReturnValue = "空";
-                    else if (response.EndsWith("9000", StringComparison.Ordinal)) { ReturnValue = response; FM1280(response); }
-                    else FM1208(ATQA ?? string.Empty, ATS ?? string.Empty);
-                }
+                    "08" or "18" => CardCheckType.M1,
+                    "00" => CardCheckType.Ul,
+                    "20" => CardCheckType.Cpu,
+                    _ => CardCheckType.Unknown
+                };
+
+                var ats = _cardHelper.ResetHex();
+                Ats = ats;
+
+                // 非 CPU 卡没有 ATS，不做厂商判定，保持原有 M1 / UL 处理
+                if (string.IsNullOrEmpty(ats)) ShowNonCpuCard(Atqa, Sak);
+                else ShowCpuCard(cardUid, ats);
+
                 FindCard = Brushes.Red;
                 _cardHelper.Beep(_settingsManage.Settings.Sound);
                 Count++;
@@ -145,56 +185,113 @@ public partial class CardCheckViewModel : ReactiveObject
                 await Delay(token);
             }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { _contentViewModel.AddLog("卡片检测错误：" + ex.Message); }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _contentViewModel.AddLog("卡片检测错误：" + ex.Message);
+        }
         finally
         {
             FindCard = Brushes.Red;
             IsChecking = false;
-            _cts?.Dispose(); _cts = null; _runningTask = null;
+            _cts?.Dispose();
+            _cts = null;
+            _runningTask = null;
         }
     }
 
-    private Task Delay(CancellationToken token) => Task.Delay(_settingsManage.Settings.SleepTime, token);
-    private void FM1280(string response)
+    /// <summary>M1 / UL 等非 CPU 卡：沿用原有型号判断，展示在复旦面板里。</summary>
+    private void ShowNonCpuCard(string atqa, string sak)
     {
-        foreach (var entry in ChipType)
-            if (response.Contains(entry.Key, StringComparison.OrdinalIgnoreCase)) { CardType = "芯片型号为:" + entry.Value; return; }
-        CardType = "未知型号芯片";
-    }
-    private void FM1208(string atqa, string ats)
-    {
-        if (string.IsNullOrEmpty(ats) || ats.Length < 16) { CardType = "无法解析 ATS"; return; }
-        var isZero = ats.Substring(ats.Length - 16, 8) == "00000000";
-        CardType = atqa switch { "8" => isZero ? "FM1208-09或FM1216-109" : "FM1208-59或FM1208-73或FM1216-143", "4" => isZero ? "FM1208-10或FM1216-110" : "FM1208-76", _ => "未知 FM1208 特征" };
-        ReturnValue = "该芯片类型无返回值";
-    }
-    private void M1OrUL(string atqa, string sak)
-    {
-        CardType = atqa switch { "44" when sak == "00" => "UL卡", "4" when sak == "08" => "M1 S50卡", "4" when sak == "18" => "M1 S70卡", _ => "未知芯片型号" };
-        ReturnValue = "该芯片类型无返回值";
-        ATS = "该芯片类型无ATS";
-    }
-    private void Clear()
-    {
-        FindCard = Brushes.Red; ReturnValue = ATS = ATQA = SAK = string.Empty; CardType = string.Empty;
-        CardCheckType = CardCheckType.Unknown; AuthCheck = false; TryCount = Respon = string.Empty;
-    }
-    private Task ShowMessage(string title, string message) => MessageBoxManager.GetMessageBoxStandard(title, message).ShowAsync();
-    private void AddLog(string msg) => _contentViewModel.AddLog(msg);
-    private bool CheckAuth()
-    {
-        AddLog("进行外部认证验证");
-        var random = _cardHelper.APDU("0084000008");
-        if (string.IsNullOrWhiteSpace(random) || random.Length < 16) return false;
-        var randomBytes = Tools.HexStringToBytes(random[..16]);
-        var keyBytes = Tools.HexStringToBytes("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
-        var data = Tools.EncryptEcb(randomBytes, keyBytes);
-        var response = _cardHelper.APDU("0082000008" + BitConverter.ToString(data).Replace("-", string.Empty));
-        if (response == "9000") { AddLog("外部认证成功"); return true; }
-        if (response?.StartsWith("63C", StringComparison.Ordinal) == true) TryCount = response.Substring(3, 1);
-        else { AddLog("外部认证返回值:" + response); Respon = _cardErrorService.GetMessage(response ?? string.Empty); }
-        return false;
-    }
-}
+        IsHycosPanel = false;
+        Ats = "该芯片类型无ATS";
 
+        var model = atqa switch
+        {
+            "44" when sak == "00" => "UL卡",
+            "4" when sak == "08" => "M1 S50卡",
+            "4" when sak == "18" => "M1 S70卡",
+            _ => "未知芯片型号"
+        };
+
+        Fmcos.ApplyFallback("该芯片类型无返回值");
+        Hycos.Clear();
+        Status = model;
+        _lastReportedUid = 0;
+    }
+
+    /// <summary>CPU 卡：交给厂商判定服务，按厂商分发给对应面板。</summary>
+    private void ShowCpuCard(ulong cardUid, string ats)
+    {
+        var card = new CardSnapshot(cardUid, Atqa, Sak, ats);
+        _apduTrace.Clear();
+        var info = Identify(card);
+
+        if (info.Vendor == CardVendor.Hycos)
+        {
+            IsHycosPanel = true;
+            // 华翼链路只在 CPU 卡上走，SAK 不标准时也按 CPU 卡展示
+            CardCheckType = CardCheckType.Cpu;
+            Hycos.Apply(info);
+            Fmcos.Clear();
+            Status = info.Model ?? "未知型号";
+        }
+        else
+        {
+            IsHycosPanel = false;
+            Fmcos.Apply(info, cardUid);
+            Hycos.Clear();
+            Status = info.Model ?? "未知型号";
+        }
+
+        if (cardUid != _lastReportedUid)
+        {
+            _lastReportedUid = cardUid;
+            ReportIdentification(card, info);
+        }
+    }
+
+    /// <summary>华翼结果按 UID 缓存（握手有失败计数风险，同一张卡不重复握手）；复旦与原来一样每轮重读。</summary>
+    private ChipInfo Identify(CardSnapshot card)
+    {
+        if (_hycosCache.TryGetValue(card.UidRaw, out var cached)) return cached;
+
+        var info = _chipIdentification.Identify(card);
+        if (info.Vendor == CardVendor.Hycos) _hycosCache[card.UidRaw] = info;
+        return info;
+    }
+
+    private void ShowNoCard()
+    {
+        FindCard = Brushes.Red;
+        Status = "未检测到卡片";
+        Ats = Atqa = Sak = string.Empty;
+        CardCheckType = CardCheckType.Unknown;
+        Fmcos.Clear();
+        Hycos.Clear();
+        IsHycosPanel = false;
+        _lastReportedUid = 0;
+        if (_hycosCache.Count > 0) _hycosCache.Clear();
+    }
+
+    /// <summary>换卡时把判定结论与本次 APDU 收发记录写进日志，方便现场核对华翼链路。</summary>
+    private void ReportIdentification(CardSnapshot card, ChipInfo info)
+    {
+        var summary = info.Vendor switch
+        {
+            CardVendor.Hycos => $"华翼芯片 {info.Model ?? "未知型号"}，COS版本 {info.CosVersion ?? "未知"}",
+            CardVendor.Fmcos => $"复旦芯片 {info.Model ?? "未知型号"}",
+            _ => "未识别的芯片"
+        };
+        _contentViewModel.AddLog($"卡片 {card.UidReversed}：{summary}");
+
+        if (_apduTrace.Count > 0) _contentViewModel.AddLog(string.Join(Environment.NewLine, _apduTrace));
+    }
+
+    private Task Delay(CancellationToken token) => Task.Delay(_settingsManage.Settings.SleepTime, token);
+
+    private Task ShowMessage(string title, string message) =>
+        MessageBoxManager.GetMessageBoxStandard(title, message).ShowAsync();
+}

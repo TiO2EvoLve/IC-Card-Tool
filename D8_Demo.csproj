@@ -11,6 +11,8 @@
         <LangVersion>default</LangVersion>
         <Authors>TiO2 EvoLve</Authors>
         <ApplicationIcon>Assets\avalonia-logo.ico</ApplicationIcon>
+        <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
       <PlatformTarget>AnyCPU</PlatformTarget>

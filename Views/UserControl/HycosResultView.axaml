@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="200"
+             xmlns:vm="using:D8_Demo.ViewModels"
+             x:DataType="vm:HycosResultViewModel"
+             x:Class="D8_Demo.Views.UserControl.HycosResultView">
+    <!-- 华翼（HYCOS）特有的内容；芯片型号显示在上方“检测结果”那一行 -->
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="COS版本: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
+            <TextBox Grid.Column="1" MinWidth="200" Text="{Binding CosVersion}" IsReadOnly="True"></TextBox>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="0A返回: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
+            <TextBox Grid.Column="1" MinWidth="200" Text="{Binding VersionResponse}" IsReadOnly="True"></TextBox>
+        </Grid>
+    </Grid>
+</UserControl>

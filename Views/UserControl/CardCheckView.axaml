@@ -4,9 +4,10 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              xmlns:vm="using:D8_Demo.ViewModels"
+             xmlns:uc="clr-namespace:D8_Demo.Views.UserControl"
              x:DataType="vm:CardCheckViewModel"
              x:Class="D8_Demo.Views.UserControl.CardCheckView">
-    <Grid Margin="20" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="20">
+    <Grid Margin="20" RowDefinitions="Auto,Auto,Auto" RowSpacing="20">
         <Border BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="10">
@@ -32,7 +33,7 @@
                 </Grid>
             </Grid>
         </Border>
-        
+
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
             <Border BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
                 <StackPanel HorizontalAlignment="Left" Spacing="10">
@@ -51,39 +52,47 @@
                     </DataGrid>
                 </StackPanel>
             </Border>
+
             <Border Grid.Column="1" BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
-                <Grid RowDefinitions="Auto,*" RowSpacing="20">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
+                    <!-- 通用信息：芯片型号与卡片特征 -->
                     <StackPanel Grid.Row="0" HorizontalAlignment="Left" Spacing="10">
                         <TextBlock Text="检测结果" FontSize="18" FontWeight="SemiBold"></TextBlock>
                         <Label HorizontalContentAlignment="Center" Classes="Ghost Large Blue"
                                FontSize="16"
                                MinWidth="200" MinHeight="40" Theme="{DynamicResource TagLabel}"
-                               Content="{Binding CardType}">
+                               Content="{Binding Status}">
                         </Label>
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Spacing="20">
-                        <Grid ColumnDefinitions="*,5*">
-                            <TextBlock Text="返回值: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
-                            <TextBox Grid.Column="1" MinWidth="400" Text="{Binding ReturnValue}" IsReadOnly="True"></TextBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,5*">
+
+                    <StackPanel Grid.Row="1" Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <TextBlock Text="ATS: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
-                            <TextBox Grid.Column="1" MinWidth="400" Text="{Binding ATS}" IsReadOnly="True"></TextBox>
+                            <TextBox Grid.Column="1" MinWidth="200" Text="{Binding Ats}" IsReadOnly="True"></TextBox>
                         </Grid>
-                        <Grid ColumnDefinitions="*,2*,*,2*">
+                        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
                             <TextBlock Text="ATQA: " HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
-                            <TextBox Grid.Column="1" Text="{Binding ATQA}" IsReadOnly="True" MinWidth="100"></TextBox>
+                            <TextBox Grid.Column="1" Text="{Binding Atqa}" IsReadOnly="True" MinWidth="100"></TextBox>
                             <TextBlock Grid.Column="2" Text="SAK: " HorizontalAlignment="Center"
                                        VerticalAlignment="Center">
                             </TextBlock>
-                            <TextBox Grid.Column="3" Text="{Binding SAK}" IsReadOnly="True" MinWidth="100"></TextBox>
+                            <TextBox Grid.Column="3" Text="{Binding Sak}" IsReadOnly="True" MinWidth="100"></TextBox>
                         </Grid>
-
                     </StackPanel>
 
+                    <!-- 厂商专属面板：判出哪家就显示哪家 -->
+                    <Grid Grid.Row="2">
+                        <Grid IsVisible="{Binding !IsHycosPanel}">
+                            <uc:FmcosResultView DataContext="{Binding Fmcos}" />
+                        </Grid>
+                        <Grid IsVisible="{Binding IsHycosPanel}">
+                            <uc:HycosResultView DataContext="{Binding Hycos}" />
+                        </Grid>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>
+
         <Border Grid.Row="2" BorderThickness="1" BorderBrush="Lavender" CornerRadius="10">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="20">
             <TextBlock Text="判定结果:" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" ></TextBlock>
@@ -140,30 +149,6 @@
                 <TextBlock Text="UL卡" />
             </Border>
         </StackPanel>
-        </Border>
-        
-        <Border Grid.Row="3" BorderThickness="1" BorderBrush="Lavender" CornerRadius="10">
-            <StackPanel Margin="20" Orientation="Horizontal" Spacing="10">
-                <TextBlock Text="外部认证：" VerticalAlignment="Center"></TextBlock>
-                <ToggleSwitch IsChecked="{Binding IsAuth}"></ToggleSwitch>
-                <StackPanel.Styles>
-                    <Style Selector="Ellipse.auth-true">
-                        <Setter Property="Fill" Value="Green" />
-                    </Style>
-
-                    <Style Selector="Ellipse.auth-false">
-                        <Setter Property="Fill" Value="Red" />
-                    </Style>
-                </StackPanel.Styles>
-
-                <Ellipse Width="24"
-                         Height="24"
-                         VerticalAlignment="Center"
-                         Classes.auth-true="{Binding AuthCheck}"
-                         Classes.auth-false="{Binding !AuthCheck}" />
-                <TextBlock Text="{Binding TryCount,StringFormat='次数：{0:C}'}" IsVisible="{Binding TryCount,Converter={x:Static StringConverters.IsNotNullOrEmpty}}" VerticalAlignment="Center" MinWidth="20"></TextBlock>
-                <TextBlock Text="{Binding Respon,StringFormat='返回：{0:C}'}" IsVisible="{Binding Respon,Converter={x:Static StringConverters.IsNotNullOrEmpty}}" VerticalAlignment="Center" MinWidth="20"></TextBlock>
-            </StackPanel>
         </Border>
     </Grid>
 </UserControl>

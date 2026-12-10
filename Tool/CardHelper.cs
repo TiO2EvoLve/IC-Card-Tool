@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -6,70 +6,75 @@ using System.Text;
 
 namespace D8_Demo.Tool;
 
-public class CardHelper
+public partial class CardHelper
 {
-    [DllImport("dcrf32.dll")]
-    private static extern int dc_init(short port, int baud); //打开端口
+    [LibraryImport("dcrf32.dll")]
+    private static partial int dc_init(short port, int baud); //打开端口
 
-    [DllImport("dcrf32.dll")]
-    private static extern int dc_exit(int icdev); //关闭端口
+    [LibraryImport("dcrf32.dll")]
+    private static partial int dc_exit(int icdev); //关闭端口
 
-    [DllImport("dcrf32.dll")]
-    public static extern short dc_pro_commandlinkInt_hex(int idComDev, uint slen, ref byte sendbuffer, ref uint rlen,
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_pro_commandlinkInt_hex(int idComDev, uint slen, ref byte sendbuffer, ref uint rlen,
         ref byte databuffer, char timeout); //发指令
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_reset(int icdev, uint sec); //复位
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_reset(int icdev, uint sec); //复位
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_card(int icdev, char _Mode, ref ulong Snr); //寻卡
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_card(int icdev, char _Mode, ref ulong Snr); //寻卡
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_pro_resethex(int icdev, ref byte rlen, ref byte rbuff); //复位
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_pro_resethex(int icdev, ref byte rlen, ref byte rbuff); //复位
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_request(int icdev, char mode, ref ushort TagType); //特征值
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_request(int icdev, char mode, ref ushort TagType); //特征值
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_select(int icdev, Int32 Snr, [Out] byte[] Size); //选卡
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_select(int icdev, Int32 Snr, [Out] byte[] Size); //选卡
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_anticoll(int icdev, uint Mode, ref ulong Snr); //获取芯片号
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_anticoll(int icdev, uint Mode, ref ulong Snr); //获取芯片号
 
-    [DllImport("dcrf32.dll")]
-    private static extern int dc_load_key(int icdev, int mode, int secnr, [In] byte[] nkey); //密码装载到读写模块中
+    [LibraryImport("dcrf32.dll")]
+    private static partial int dc_load_key(int icdev, int mode, int secnr, [In] byte[] nkey); //密码装载到读写模块中
 
-    [DllImport("dcrf32.dll")]
-    private static extern short
+    [LibraryImport("dcrf32.dll")]
+    private static partial short
         dc_authentication_passaddr(int icdev, byte _Mode, byte _Addr, [In] byte[] passbuff); //M1密码验证
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_authentication_pass(int icdev, byte _Mode, byte _Addr, [In] byte[] passbuff); //M1密码验证
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_authentication_pass(int icdev, byte _Mode, byte _Addr, [In] byte[] passbuff); //M1密码验证
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_read(int icdev, byte adr, [Out] byte[] sdata); //M1读扇区
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_read(int icdev, byte adr, [Out] byte[] sdata); //M1读扇区
 
-    [DllImport("dcrf32.dll")]
-    private static extern int dc_write(int icdev, int _Adr, byte[] _Data); //M1写扇区
+    [LibraryImport("dcrf32.dll")]
+    private static partial int dc_write(int icdev, int _Adr, byte[] _Data); //M1写扇区
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_getname(int icdev, StringBuilder name); //获取设备名
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_getname(int icdev, byte[] name); //获取设备名
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_getver(int icdev, StringBuilder sver); //获取设备名
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_getver(int icdev, byte[] sver); //获取设备名
 
-    [DllImport("dcrf32.dll")]
-    private static extern short dc_beep(int icdev, uint _Msec); //蜂鸣
+    [LibraryImport("dcrf32.dll")]
+    private static partial short dc_beep(int icdev, uint _Msec); //蜂鸣
 
-    [DllImport("dcrf32.dll")]
-    private static extern int dc_setcpu(int icdev, byte _Byte); //设置PSAM卡座
+    [LibraryImport("dcrf32.dll")]
+    private static partial int dc_setcpu(int icdev, byte _Byte); //设置PSAM卡座
 
-    [DllImport("dcrf32.dll")]
-    public static extern short dc_cpureset(int icdev, ref byte rlen, [Out] byte[] databuffer); //PSAM卡复位
+    [LibraryImport("dcrf32.dll")]
+    public static partial short dc_cpureset(int icdev, ref byte rlen, [Out] byte[] databuffer); //PSAM卡复位
     
-    [DllImport("dcrf32.dll")]
-    public static extern short dc_cpuapduInt(int icdev, int slen, [In] byte[] sendbuffer, ref uint rlen,
+    [LibraryImport("dcrf32.dll")]
+    public static partial short dc_cpuapduInt(int icdev, int slen, [In] byte[] sendbuffer, ref uint rlen,
         [Out] byte[] databuffer);//PSAM卡发指令
+
+    /// <summary>
+    /// APDU 收发诊断回调（可为空）。仅用于排查厂商判定链路，业务逻辑不依赖它。
+    /// </summary>
+    public Action<string>? ApduSink { get; set; }
 
     //设备号
     private int icdev;
@@ -125,7 +130,7 @@ public class CardHelper
     /// </summary>
     /// <param name="sendbuffer">要发送的指令</param>
     /// <returns></returns>
-    public string APDU(string sendbuffer)
+    public string? APDU(string sendbuffer)
     {
         byte[] sbuff = Encoding.ASCII.GetBytes(sendbuffer);
         byte len = (byte)(sbuff.Length / 2);
@@ -134,15 +139,17 @@ public class CardHelper
         int st = dc_pro_commandlinkInt_hex(icdev, len, ref sbuff[0], ref rlen, ref rbuff[0], (char)7);
         if (st != 0)
         {
+            ApduSink?.Invoke($"{sendbuffer} → 发送失败");
             return null;
         }
 
-        string strrbuff = null;
+        string? strrbuff = null;
         for (int w = 0; w < Convert.ToInt16(rlen) * 2; w++)
         {
             strrbuff += (char)rbuff[w];
         }
 
+        ApduSink?.Invoke($"{sendbuffer} → {strrbuff}");
         return strrbuff;
     }
 
@@ -399,10 +406,10 @@ public class CardHelper
     /// <returns></returns>
     public string GetDeviceName()
     {
-        StringBuilder name = new StringBuilder(64); // 分配64字节缓冲区
-        if (dc_getname(icdev, name) == 0)
+        byte[] buffer = new byte[128]; // 分配128字节缓冲
+        if (dc_getname(icdev, buffer) == 0)
         {
-            return name.ToString();
+            return Encoding.Default.GetString(buffer).TrimEnd('\0');
         }
 
         return "";
@@ -414,10 +421,10 @@ public class CardHelper
     /// <returns></returns>
     public string GetDeviceVersion()
     {
-        StringBuilder ver = new StringBuilder(128); // 分配128字节缓冲
-        if (dc_getver(icdev, ver) == 0)
+        byte[] buffer = new byte[128]; // 分配128字节缓冲
+        if (dc_getver(icdev, buffer) == 0)
         {
-            return ver.ToString();
+            return Encoding.Default.GetString(buffer).TrimEnd('\0');
         }
 
         return "";
