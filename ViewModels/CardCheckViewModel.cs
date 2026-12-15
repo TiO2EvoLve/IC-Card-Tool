@@ -174,7 +174,7 @@ public partial class CardCheckViewModel : ReactiveObject
                 Ats = ats;
 
                 // 非 CPU 卡没有 ATS，不做厂商判定，保持原有 M1 / UL 处理
-                if (string.IsNullOrEmpty(ats)) ShowNonCpuCard(Atqa, Sak);
+                if (string.IsNullOrEmpty(ats)) ShowNonCpuCard(Atqa, Sak, cardUid);
                 else ShowCpuCard(cardUid, ats);
 
                 FindCard = Brushes.Red;
@@ -203,7 +203,7 @@ public partial class CardCheckViewModel : ReactiveObject
     }
 
     /// <summary>M1 / UL 等非 CPU 卡：沿用原有型号判断，展示在复旦面板里。</summary>
-    private void ShowNonCpuCard(string atqa, string sak)
+    private void ShowNonCpuCard(string atqa, string sak, ulong cardUid)
     {
         IsHycosPanel = false;
         Ats = "该芯片类型无ATS";
@@ -216,7 +216,7 @@ public partial class CardCheckViewModel : ReactiveObject
             _ => "未知芯片型号"
         };
 
-        Fmcos.ApplyFallback("该芯片类型无返回值");
+        Fmcos.ApplyFallback("该芯片类型无返回值", cardUid);
         Hycos.Clear();
         Status = model;
         _lastReportedUid = 0;
