@@ -30,9 +30,6 @@ public partial class CardCheckViewModel : ReactiveObject
     /// <summary>华翼判定结果缓存（按 UID）：同一张卡只握手一次，避免轮询反复认证。</summary>
     private readonly Dictionary<string, ChipInfo> _hycosCache = new();
 
-    /// <summary>本轮 APDU 收发记录，只在首次识别某张卡时输出到日志，便于现场比对。</summary>
-    private readonly List<string> _apduTrace = new();
-
     private CancellationTokenSource? _cts;
     private Task? _runningTask;
     private ulong _lastReportedUid;
@@ -80,12 +77,6 @@ public partial class CardCheckViewModel : ReactiveObject
         _chipIdentification = chipIdentification;
         Fmcos = fmcos;
         Hycos = hycos;
-
-        // 采集 APDU 收发记录（有上限，避免长时间运行时累积）
-        _cardHelper.ApduSink = line =>
-        {
-            if (_apduTrace.Count < 256) _apduTrace.Add(line);
-        };
 
         this.WhenAnyValue(x => x.CardCheckType).Subscribe(_ =>
         {
@@ -226,7 +217,6 @@ public partial class CardCheckViewModel : ReactiveObject
     private void ShowCpuCard(ulong cardUid, string ats)
     {
         var card = new CardSnapshot(cardUid, Atqa, Sak, ats);
-        _apduTrace.Clear();
         var info = Identify(card);
 
         if (info.Vendor == CardVendor.Hycos)
@@ -276,7 +266,7 @@ public partial class CardCheckViewModel : ReactiveObject
         if (_hycosCache.Count > 0) _hycosCache.Clear();
     }
 
-    /// <summary>换卡时把判定结论与本次 APDU 收发记录写进日志，方便现场核对华翼链路。</summary>
+    /// <summary>换卡时把判定结论写进日志（不记录指令与返回值的收发细节）。</summary>
     private void ReportIdentification(CardSnapshot card, ChipInfo info)
     {
         var summary = info.Vendor switch
@@ -286,8 +276,6 @@ public partial class CardCheckViewModel : ReactiveObject
             _ => "未识别的芯片"
         };
         _contentViewModel.AddLog($"卡片 {card.UidReversed}：{summary}");
-
-        if (_apduTrace.Count > 0) _contentViewModel.AddLog(string.Join(Environment.NewLine, _apduTrace));
     }
 
     private Task Delay(CancellationToken token) => Task.Delay(_settingsManage.Settings.SleepTime, token);

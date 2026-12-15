@@ -71,11 +71,6 @@ public partial class CardHelper
     public static partial short dc_cpuapduInt(int icdev, int slen, [In] byte[] sendbuffer, ref uint rlen,
         [Out] byte[] databuffer);//PSAM卡发指令
 
-    /// <summary>
-    /// APDU 收发诊断回调（可为空）。仅用于排查厂商判定链路，业务逻辑不依赖它。
-    /// </summary>
-    public Action<string>? ApduSink { get; set; }
-
     //设备号
     private int icdev;
 
@@ -139,7 +134,6 @@ public partial class CardHelper
         int st = dc_pro_commandlinkInt_hex(icdev, len, ref sbuff[0], ref rlen, ref rbuff[0], (char)7);
         if (st != 0)
         {
-            ApduSink?.Invoke($"{sendbuffer} → 发送失败");
             return null;
         }
 
@@ -149,7 +143,6 @@ public partial class CardHelper
             strrbuff += (char)rbuff[w];
         }
 
-        ApduSink?.Invoke($"{sendbuffer} → {strrbuff}");
         return strrbuff;
     }
 

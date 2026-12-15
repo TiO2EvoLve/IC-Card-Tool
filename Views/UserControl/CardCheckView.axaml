@@ -8,10 +8,10 @@
              x:DataType="vm:CardCheckViewModel"
              x:Class="D8_Demo.Views.UserControl.CardCheckView">
     <Grid Margin="20" RowDefinitions="Auto,Auto,Auto" RowSpacing="20">
-        <Border BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
+        <Border Padding="20" Classes="item-card">
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="10">
-                    <TextBlock Text="开始检测" FontSize="18" FontWeight="SemiBold"></TextBlock>
+                    <TextBlock Text="开始检测" Classes="section-title"></TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                             Spacing="10">
@@ -25,7 +25,7 @@
                     <Button Width="100" Height="40" Classes="Warning" Command="{Binding StopChipTypeCommand}">停止检测</Button>
                 </StackPanel>
                 <Grid ColumnDefinitions="*,Auto" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnSpacing="20">
-                    <ProgressBar  Height="5" Background="Lavender" IsIndeterminate="{Binding IsChecking}"></ProgressBar>
+                    <ProgressBar  Height="5" Background="#D9E4FF" IsIndeterminate="{Binding IsChecking}"></ProgressBar>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="20">
                         <TextBlock Text="{Binding Count, StringFormat='已检测 {0} 轮'}"></TextBlock>
                         <TextBlock Text="{Binding LastDuration, StringFormat='上次耗时 {0} ms'}"></TextBlock>
@@ -35,9 +35,9 @@
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
-            <Border BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
+            <Border Padding="20" Classes="item-card">
                 <StackPanel HorizontalAlignment="Left" Spacing="10">
-                    <TextBlock Text="芯片对照表" FontSize="18" FontWeight="SemiBold"></TextBlock>
+                    <TextBlock Text="芯片对照表" Classes="section-title"></TextBlock>
                     <DataGrid ItemsSource="{Binding Tables}"
                               AutoGenerateColumns="False"
                               IsReadOnly="True"
@@ -53,11 +53,11 @@
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="1" BorderThickness="1" BorderBrush="Lavender" CornerRadius="10" Padding="20">
+            <Border Grid.Column="1" Padding="20" Classes="item-card">
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
                     <!-- 通用信息：芯片型号与卡片特征 -->
                     <StackPanel Grid.Row="0" HorizontalAlignment="Left" Spacing="10">
-                        <TextBlock Text="检测结果" FontSize="18" FontWeight="SemiBold"></TextBlock>
+                        <TextBlock Text="检测结果" Classes="section-title"></TextBlock>
                         <Label HorizontalContentAlignment="Center" Classes="Ghost Large Blue"
                                FontSize="16"
                                MinWidth="200" MinHeight="40" Theme="{DynamicResource TagLabel}"
@@ -93,14 +93,14 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="2" BorderThickness="1" BorderBrush="Lavender" CornerRadius="10">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="20">
-            <TextBlock Text="判定结果:" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" ></TextBlock>
+        <Border Grid.Row="2" Padding="16" Classes="item-card">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="8">
+            <TextBlock Text="判定结果:" Classes="section-title" VerticalAlignment="Center" ></TextBlock>
             <StackPanel.Styles>
                 <!-- 默认（未选中）状态 -->
                 <Style Selector="Border.chip">
-                    <Setter Property="Background" Value="#F0F0F0" />
-                    <Setter Property="BorderBrush" Value="#D8D8D8" />
+                    <Setter Property="Background" Value="#66FFFFFF" />
+                    <Setter Property="BorderBrush" Value="#B8D6FF" />
                     <Setter Property="BorderThickness" Value="1" />
                     <Setter Property="CornerRadius" Value="6" />
                     <Setter Property="Padding" Value="20,10" />
@@ -117,14 +117,14 @@
                 <Style Selector="Border.chip > TextBlock">
                     <Setter Property="HorizontalAlignment" Value="Center" />
                     <Setter Property="FontSize" Value="15" />
-                    <Setter Property="Foreground" Value="#909090" />
+                    <Setter Property="Foreground" Value="#5A6B8C" />
                 </Style>
                 <!-- 选中状态：换底色 + 加粗 + 放大 + 外发光 -->
                 <Style Selector="Border.chip.active">
-                    <Setter Property="Background" Value="DodgerBlue" />
-                    <Setter Property="BorderBrush" Value="Lavender" />
+                    <Setter Property="Background" Value="#4F8DFF" />
+                    <Setter Property="BorderBrush" Value="#E6F0FF" />
                     <Setter Property="RenderTransform" Value="scale(1.08)" />
-                    <Setter Property="BoxShadow" Value="0 2 12 0 #661E88E5" />
+                    <Setter Property="BoxShadow" Value="0 2 14 0 #664F8DFF" />
                     <Style.Animations>
                         <Animation Duration="0:0:1.2" IterationCount="INFINITE">
                             <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1.0"/></KeyFrame>

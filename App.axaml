@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="D8_Demo.App"
              xmlns:semi="https://irihi.tech/semi"
-             RequestedThemeVariant="Default">
+             RequestedThemeVariant="Light">
     
     <Application.Resources>
         <FontFamily x:Key="AlibabaPuHuiTi">avares://D8_Demo/Assets/font/AlibabaPuHuiTi-3-55-Regular.ttf#Alibaba PuHuiTi 3.0</FontFamily>
@@ -16,19 +16,96 @@
         <semi:SemiPopupAnimations />
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <semi:AvaloniaEditSemiTheme />
-        
+
         <!-- 为常见文本控件设置全局字体 -->
         <Style Selector="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource AlibabaPuHuiTi}" />
         </Style>
         <Style Selector="TextBox">
             <Setter Property="FontFamily" Value="{StaticResource AlibabaPuHuiTi}" />
+            <Setter Property="Foreground" Value="#1F2A44" />
+            <Setter Property="Background" Value="#73FFFFFF" />
+            <Setter Property="BorderBrush" Value="#B8FFFFFF" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Foreground" Value="#1F2A44" />
+            <Setter Property="Background" Value="#73FFFFFF" />
+            <Setter Property="BorderBrush" Value="#B8FFFFFF" />
         </Style>
         <Style Selector="Button">
             <Setter Property="FontFamily" Value="{StaticResource AlibabaPuHuiTi}" />
         </Style>
         <Style Selector="TabItem">
             <Setter Property="FontFamily" Value="{StaticResource AlibabaPuHuiTi}" />
+            <Setter Property="Foreground" Value="#5A6B8C" />
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="Foreground" Value="#3E6BD6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- ===== 玻璃拟态通用样式（与参考样式保持一致） ===== -->
+        <Style Selector="Border.glass-card">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="BorderBrush" Value="#CCFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BoxShadow" Value="0 20 40 0 #28506EB4" />
+            <Setter Property="TextElement.Foreground" Value="#1F2A44" />
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Offset="0" Color="#73FFFFFF" />
+                        <GradientStop Offset="0.55" Color="#59FFFFFF" />
+                        <GradientStop Offset="1" Color="#40FFFFFF" />
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style Selector="Border.item-card">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#3DFFFFFF" />
+            <Setter Property="BorderBrush" Value="#99FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="TextElement.Foreground" Value="#1F2A44" />
+        </Style>
+        <Style Selector="Border.pill">
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Background" Value="#59FFFFFF" />
+            <Setter Property="BorderBrush" Value="#B8D6FF" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Padding" Value="22,14" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="190" />
+            <Setter Property="TextElement.Foreground" Value="#3E6BD6" />
+        </Style>
+
+        <!-- 表格透明化，避免内层出现纯白块 -->
+        <Style Selector="DataGrid">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="RowBackground" Value="Transparent" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#4DA6B8FF" />
+            <Setter Property="VerticalGridLinesBrush" Value="#4DA6B8FF" />
+        </Style>
+        <Style Selector="DataGridRow">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#1F2A44" />
+        </Style>
+        <Style Selector="TextBlock.card-label">
+            <Setter Property="Foreground" Value="#5A6B8C" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBlock.accent-text">
+            <Setter Property="Foreground" Value="#3E6BD6" />
+            <Setter Property="FontWeight" Value="Medium" />
         </Style>
     </Application.Styles>
 </Application>

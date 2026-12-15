@@ -1,7 +1,6 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace D8_Demo.Views;
@@ -35,19 +34,6 @@ public partial class MainWindow : Window
     private void MinWindow(object? sender, PointerPressedEventArgs e)
     {
         WindowState = WindowState.Minimized;
-    }
-    
-    public void ApplyMicaSetting(bool shouldEnableMica)
-    {
-        TransparencyLevelHint = shouldEnableMica
-            ? [WindowTransparencyLevel.Mica]
-            : [];
-
-        Background = shouldEnableMica
-            ? new SolidColorBrush(Colors.Transparent)
-            : new SolidColorBrush(Colors.White);
-
-        InvalidateVisual();
     }
 
     private void LogEditor_OnTextChanged(object? sender, EventArgs e)

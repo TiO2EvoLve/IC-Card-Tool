@@ -58,7 +58,6 @@ public partial class App : Application
         {
             var mainWindow = Container.Resolve<MainWindow>();
             mainWindow.DataContext = Container.Resolve<MainWindowViewModel>();
-            mainWindow.ApplyMicaSetting(Container.Resolve<SettingsManage>().Settings.EnableMica);
             desktop.MainWindow = mainWindow;
             desktop.Exit += (_, _) => Container.Dispose();
         }

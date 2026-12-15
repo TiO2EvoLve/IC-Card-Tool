@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -7,27 +7,33 @@
         Width="500" Height="700"
         x:Class="D8_Demo.Views.LoadM1KeyView"
         xmlns:vm="using:D8_Demo.ViewModels"
+        xmlns:controls="clr-namespace:D8_Demo.Views.Controls"
         x:DataType="vm:LoadM1KeyViewModel"
         Title="装载M1扇区密码">
-    
+
         <Design.DataContext>
                 <vm:LoadM1KeyViewModel />
         </Design.DataContext>
-        
-    <Grid RowDefinitions="Auto,*" Margin="10">
-        
-        <ItemsControl ItemsSource="{Binding KeyList}" >
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <TextBox Text="{Binding Value, Mode=TwoWay}"
-                             Margin="0,4"
-                             PlaceholderText="请输入..." />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        
-        <Button Grid.Row="1" Command="{Binding LoadingKeyCommand}">装载</Button>
+
+    <Grid ClipToBounds="True">
+        <controls:GlassBackdrop />
+        <Border Classes="glass-card" Padding="20" Margin="16">
+            <Grid RowDefinitions="Auto,*">
+
+                <ItemsControl ItemsSource="{Binding KeyList}" >
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBox Text="{Binding Value, Mode=TwoWay}"
+                                     Margin="0,4"
+                                     PlaceholderText="请输入..." />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Grid.Row="1" Command="{Binding LoadingKeyCommand}">装载</Button>
+            </Grid>
+        </Border>
     </Grid>
-        
-        
+
+
 </Window>

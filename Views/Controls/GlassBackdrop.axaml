@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="800"
+             x:Class="D8_Demo.Views.Controls.GlassBackdrop"
+             IsHitTestVisible="False">
+    <Grid ClipToBounds="True">
+        <!-- 第1层：底层大渐变 -->
+        <Border>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#C9C6FF" />
+                    <GradientStop Offset="0.45" Color="#D2E4FF" />
+                    <GradientStop Offset="0.78" Color="#D5F5FF" />
+                    <GradientStop Offset="1" Color="#EFFCFF" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <!-- 第2层：光斑（径向渐变） -->
+        <Grid ClipToBounds="True">
+            <!-- 左上紫光 -->
+            <Ellipse Width="640" Height="640"
+                     HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-200,-220,0,0">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="#66937CFF" />
+                        <GradientStop Offset="0.55" Color="#22937CFF" />
+                        <GradientStop Offset="1" Color="#00937CFF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- 中间偏右青光 -->
+            <Ellipse Width="760" Height="760"
+                     HorizontalAlignment="Right" VerticalAlignment="Top"
+                     Margin="0,140,-180,0">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="#665AD8FF" />
+                        <GradientStop Offset="0.5" Color="#225AD8FF" />
+                        <GradientStop Offset="1" Color="#005AD8FF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- 右下白亮光 -->
+            <Ellipse Width="600" Height="600"
+                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                     Margin="0,0,-140,-180">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="#88FFFFFF" />
+                        <GradientStop Offset="0.6" Color="#33FFFFFF" />
+                        <GradientStop Offset="1" Color="#00FFFFFF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- 左下淡青光 -->
+            <Ellipse Width="480" Height="480"
+                     HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                     Margin="-160,0,0,-200">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="#556AD8FF" />
+                        <GradientStop Offset="0.55" Color="#226AD8FF" />
+                        <GradientStop Offset="1" Color="#006AD8FF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
+
+        <!-- 第3层：左上角点阵（底部渐隐） -->
+        <Border Width="460" Height="150"
+                HorizontalAlignment="Left" VerticalAlignment="Top"
+                Margin="36,26,0,0" Opacity="0.75">
+            <Border.Background>
+                <DrawingBrush TileMode="Tile"
+                              SourceRect="0,0,24,24"
+                              DestinationRect="0,0,24,24">
+                    <DrawingBrush.Drawing>
+                        <GeometryDrawing Brush="#EEFFFFFF">
+                            <GeometryDrawing.Geometry>
+                                <EllipseGeometry Center="2,2" RadiusX="1.6" RadiusY="1.6" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Border.Background>
+            <Border.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#FF000000" />
+                    <GradientStop Offset="0.65" Color="#FF000000" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </LinearGradientBrush>
+            </Border.OpacityMask>
+        </Border>
+    </Grid>
+</UserControl>
