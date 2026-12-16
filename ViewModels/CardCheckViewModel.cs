@@ -65,7 +65,8 @@ public partial class CardCheckViewModel : ReactiveObject
     public ObservableCollection<CardTable> Tables { get; } =
     [
         new() { Name = "S50", Atqa = "4", Sak = "08" }, new() { Name = "S70", Atqa = "4", Sak = "18" },
-        new() { Name = "UL", Atqa = "44", Sak = "00" }, new() { Name = "CPU", Atqa = "8", Sak = "20" }
+        new() { Name = "UL", Atqa = "44", Sak = "00" }, new() { Name = "CPU", Atqa = "8", Sak = "20" },
+        
     ];
 
     public CardCheckViewModel(CardHelper cardHelper, ContentViewModel contentViewModel, SettingsManage settingsManage,

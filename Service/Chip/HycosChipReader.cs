@@ -8,7 +8,8 @@ namespace D8_Demo.Service.Chip;
 /// <summary>
 /// 华翼（HYCOS）芯片判定。判定链与参考实现（CommonTools/读版本工具.cs）一致：
 /// <list type="number">
-/// <item>000A000000 读版本，返回以 9000 结尾才算华翼；否则本类返回 null（交给别的厂商判定器）。</item>
+/// <item>000A000000 读版本，返回必须是「版本数据 + 9000」才算华翼（如 8105202410110128454445504F4E4C599000）；
+/// 6D00、无返回、仅有 9000 等都不算，本类返回 null，交给别的厂商判定器。</item>
 /// <item>320B 链：0084000008 取随机数 → 00DB000008 + 3DES(固定密钥派生的会话密钥) → 103BB86802，
 /// 返回以 320B 开头则型号 A4_V2。</item>
 /// <item>320A 链：0084000008 取随机数 → 00DB + 默认密钥（UID 派生）→ 103BB86802，
@@ -54,8 +55,8 @@ public sealed class HycosChipReader(CardHelper cardHelper) : IChipReader
     {
         var version = cardHelper.APDU(ReadVersion);
 
-        // 不是华翼：复旦等卡片会回 6D00（未知指令）或其它状态字
-        if (!IsSuccess(version)) return null;
+        // 不是华翼：复旦等卡片会回 6D00（未知指令）、其它状态字，或只有 9000 没有版本数据
+        if (!IsHycosVersionResponse(version)) return null;
 
         var info = new ChipInfo(Vendor) { RawResponse = version };
         var uid = card.UidReversed;
@@ -141,6 +142,13 @@ public sealed class HycosChipReader(CardHelper cardHelper) : IChipReader
         var response = cardHelper.APDU(ReadModel);
         return IsSuccess(response) && response.StartsWith(expectedPrefix, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// 000A000000 读版本的返回是否是华翼版本串：必须有版本数据且以 9000 结尾。
+    /// 示例：8105202410110128454445504F4E4C599000（36 位，末尾 9000）。
+    /// </summary>
+    private static bool IsHycosVersionResponse([NotNullWhen(true)] string? response) =>
+        response is { Length: > 4 } && response.EndsWith("9000", StringComparison.Ordinal);
 
     /// <summary>APDU 返回是否成功（以 9000 结尾）。</summary>
     private static bool IsSuccess([NotNullWhen(true)] string? response) =>

@@ -81,10 +81,10 @@ public partial class FmcosResultViewModel : ReactiveObject
         AuthCheck = false;
     }
 
-    /// <summary>卡拿开：只清展示，保留按 UID 缓存的结果；同一张卡再放上不会重复认证消耗次数。</summary>
+    /// <summary>卡拿开：清空展示（含读版本返回值），保留按 UID 缓存的认证结果；同一张卡再放上不会重复认证消耗次数。</summary>
     public void Clear()
     {
-        TryCount = Respon = string.Empty;
+        Response = TryCount = Respon = string.Empty;
         AuthCheck = false;
     }
 

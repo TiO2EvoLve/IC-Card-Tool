@@ -214,6 +214,15 @@ public sealed partial class ContentViewModel : ReactiveObject
                 var uid10 = Convert.ToUInt32(uid16, 16).ToString();
                 var uid10Raw = Convert.ToUInt32(uid16Raw, 16).ToString();
                 var ats = _cardHelper.ResetHex();
+
+                // 卡刚放上时可能还不稳定，ATS 一次读不到不代表不是 CPU 卡；本轮内先重试几次
+                for (var retry = 0; retry < 2 && string.IsNullOrEmpty(ats); retry++)
+                {
+                    await Task.Delay(60, token);
+                    _cardHelper.Reset();
+                    ats = _cardHelper.ResetHex();
+                }
+
                 await UiAsync(() =>
                 {
                     FindCard = Brushes.LimeGreen;
@@ -222,14 +231,18 @@ public sealed partial class ContentViewModel : ReactiveObject
                     Uid10 = uid10;
                     Uid10_ = uid10Raw;
                     AddLog($"发现卡片:{uid16}");
+
+                    var atsText = string.IsNullOrEmpty(ats) ? "非CPU卡" : ats;
+                    Ats = atsText;
                     Status = string.IsNullOrEmpty(ats) ? State.非CPU卡 : State.读卡中;
-                    Ats = string.IsNullOrEmpty(ats) ? "非CPU卡" : ats;
                     if (previousUid == cardUid) Status = State.同一张卡;
-                    if (Cards.All(card => card.UID10_ != uid10Raw))
+
+                    var existing = Cards.FirstOrDefault(card => card.UID10_ == uid10Raw);
+                    if (existing == null)
                     {
                         var item = new Card
                         {
-                            UID10 = uid10, UID10_ = uid10Raw, UID16 = uid16, UID16_ = uid16Raw, ATS = Ats,
+                            UID10 = uid10, UID10_ = uid10Raw, UID16 = uid16, UID16_ = uid16Raw, ATS = atsText,
                             Time = DateTime.Now
                         };
                         if (IsChecked)
@@ -240,6 +253,15 @@ public sealed partial class ContentViewModel : ReactiveObject
 
                         Cards.Add(item);
                         _cardHelper.Beep(_settings.Sound);
+                    }
+                    else if (!string.IsNullOrEmpty(ats))
+                    {
+                        // 之前（如第一轮卡未稳定）没读到 ATS 记为「非CPU卡」，后续读到就补全记录
+                        if (existing.ATS != ats)
+                        {
+                            existing.ATS = ats;
+                            Status = State.读卡中;
+                        }
                     }
                 });
                 previousUid = cardUid;
