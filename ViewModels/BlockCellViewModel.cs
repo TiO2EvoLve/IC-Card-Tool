@@ -30,7 +30,6 @@ public partial class BlockCellViewModel : ViewModelBase
             }
         };
     }
-
     [RelayCommand]
     private void Select() => _owner.SelectBlock(SectorIndex, BlockIndex);
 }

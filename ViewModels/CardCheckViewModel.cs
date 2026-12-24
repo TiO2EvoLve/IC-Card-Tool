@@ -49,10 +49,13 @@ public partial class CardCheckViewModel : ReactiveObject
     /// <summary>标识是否正在检测中。</summary>
     [Reactive] private bool _isChecking;
 
-    /// <summary>结果区是否显示华翼面板（否则显示复旦面板）。</summary>
-    [Reactive] private bool _isHycosPanel;
+    [Reactive] private CplcInfo? _factoryInfo;
 
-    /// <summary>复旦 / 非华翼卡结果面板。</summary>
+    // 其他厂商和未知芯片不显示任一专用面板。
+    [Reactive] private bool _isHycosPanel;
+    [Reactive] private bool _isFmcosPanel = true;
+
+    /// <summary>复旦 / 非 CPU 卡结果面板。</summary>
     public FmcosResultViewModel Fmcos { get; }
 
     /// <summary>华翼卡结果面板。</summary>
@@ -150,6 +153,7 @@ public partial class CardCheckViewModel : ReactiveObject
                     continue;
                 }
 
+                if (cardUid != _lastReportedUid) FactoryInfo = null;
                 FindCard = Brushes.LimeGreen;
                 Atqa = _cardHelper.Request();
                 var uid = _cardHelper.Anticoll();
@@ -186,6 +190,7 @@ public partial class CardCheckViewModel : ReactiveObject
         }
         finally
         {
+            FactoryInfo = null;
             FindCard = Brushes.Red;
             IsChecking = false;
             _cts?.Dispose();
@@ -197,6 +202,8 @@ public partial class CardCheckViewModel : ReactiveObject
     /// <summary>M1 / UL 等非 CPU 卡：沿用原有型号判断，展示在复旦面板里。</summary>
     private void ShowNonCpuCard(string atqa, string sak, ulong cardUid)
     {
+        FactoryInfo = null;
+        IsFmcosPanel = true;
         IsHycosPanel = false;
         Ats = "该芯片类型无ATS";
 
@@ -220,21 +227,30 @@ public partial class CardCheckViewModel : ReactiveObject
         var card = new CardSnapshot(cardUid, Atqa, Sak, ats);
         var info = Identify(card);
 
-        if (info.Vendor == CardVendor.Hycos)
+        FactoryInfo = info.FactoryInfo;
+        IsHycosPanel = info.Vendor == CardVendor.Hycos;
+        IsFmcosPanel = info.Vendor == CardVendor.Fmcos;
+        CardCheckType = CardCheckType.Cpu;
+        switch (info.Vendor)
         {
-            IsHycosPanel = true;
-            // 华翼链路只在 CPU 卡上走，SAK 不标准时也按 CPU 卡展示
-            CardCheckType = CardCheckType.Cpu;
-            Hycos.Apply(info);
-            Fmcos.Clear();
-            Status = info.Model ?? "未知型号";
-        }
-        else
-        {
-            IsHycosPanel = false;
-            Fmcos.Apply(info, cardUid);
-            Hycos.Clear();
-            Status = info.Model ?? "未知型号";
+            case CardVendor.Hycos:
+                Hycos.Apply(info);
+                Fmcos.Clear();
+                Status = info.Model ?? "华翼 · 未知型号";
+                break;
+            case CardVendor.Fmcos:
+                Fmcos.Apply(info, cardUid);
+                Hycos.Clear();
+                Status = info.Model ?? "复旦 · 未知型号";
+                break;
+            default:
+                // Fmcos.Apply 可能触发外部认证，未知卡和其他厂商只清空展示。
+                Fmcos.Clear();
+                Hycos.Clear();
+                Status = info.FactoryInfo is { } factory
+                    ? $"{factory.Manufacturer}（{factory.ManufacturerCode}）"
+                    : "未知芯片";
+                break;
         }
 
         if (cardUid != _lastReportedUid)
@@ -250,7 +266,8 @@ public partial class CardCheckViewModel : ReactiveObject
         if (_hycosCache.TryGetValue(card.UidRaw, out var cached)) return cached;
 
         var info = _chipIdentification.Identify(card);
-        if (info.Vendor == CardVendor.Hycos) _hycosCache[card.UidRaw] = info;
+        if (info.Vendor == CardVendor.Hycos && info.RawResponse != null)
+            _hycosCache[card.UidRaw] = info;
         return info;
     }
 
@@ -262,6 +279,8 @@ public partial class CardCheckViewModel : ReactiveObject
         CardCheckType = CardCheckType.Unknown;
         Fmcos.Clear();
         Hycos.Clear();
+        FactoryInfo = null;
+        IsFmcosPanel = true;
         IsHycosPanel = false;
         _lastReportedUid = 0;
         if (_hycosCache.Count > 0) _hycosCache.Clear();
@@ -274,7 +293,7 @@ public partial class CardCheckViewModel : ReactiveObject
         {
             CardVendor.Hycos => $"华翼芯片 {info.Model ?? "未知型号"}，COS版本 {info.CosVersion ?? "未知"}",
             CardVendor.Fmcos => $"复旦芯片 {info.Model ?? "未知型号"}",
-            _ => "未识别的芯片"
+            _ => Status
         };
         _contentViewModel.AddLog($"卡片 {card.UidReversed}：{summary}");
     }

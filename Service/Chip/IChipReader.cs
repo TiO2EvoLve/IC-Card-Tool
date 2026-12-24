@@ -13,7 +13,7 @@ public interface IChipReader
 
     /// <summary>
     /// 尝试按本厂商协议读取芯片信息。
-    /// 返回 null 表示「这张卡不是本厂商的卡」，调用方应继续询问下一个厂商。
+    /// 返回 null 表示该指令未能识别，已读到的出厂信息仍然有效。
     /// </summary>
     /// <param name="card">一次寻卡得到的卡片特征</param>
     ChipInfo? TryRead(CardSnapshot card);

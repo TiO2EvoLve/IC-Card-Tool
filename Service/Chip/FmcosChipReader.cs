@@ -7,10 +7,9 @@ namespace D8_Demo.Service.Chip;
 
 /// <summary>
 /// 复旦（FMCOS）芯片判定。
-/// 逻辑与原 CardCheckViewModel 完全一致：
+/// 仅在出厂信息确认复旦后执行：
 /// 选临时目录 → 80CA00F10A 读芯片信息，9000 则在型号表里匹配 FM1280 系列，
-/// 否则按 ATQA / ATS 推断 FM1208 系列。本类同时是「兜底判定器」：
-/// 只要不是别的厂商，最终都落到这里。
+/// 否则按 ATQA / ATS 推断 FM1208 系列。
 /// </summary>
 public sealed class FmcosChipReader(CardHelper cardHelper) : IChipReader
 {

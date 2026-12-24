@@ -12,104 +12,135 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
+        <!-- 按扇区换列，块内的 32 个字符始终保持在同一行。 -->
+        <Style Selector="UniformGrid.sectors">
+            <Setter Property="Columns" Value="1" />
+        </Style>
+        <ContainerQuery Name="SectorList" Query="min-width:416">
+            <Style Selector="UniformGrid.sectors">
+                <Setter Property="Columns" Value="2" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="SectorList" Query="min-width:618">
+            <Style Selector="UniformGrid.sectors">
+                <Setter Property="Columns" Value="3" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="SectorList" Query="min-width:810">
+            <Style Selector="UniformGrid.sectors">
+                <Setter Property="Columns" Value="4" />
+            </Style>
+        </ContainerQuery>
         <Style Selector="Button.block-cell">
-            <Setter Property="Background" Value="#59FFFFFF" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#99FFFFFF" />
-            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="3,0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="CornerRadius" Value="3" />
             <Setter Property="Foreground" Value="#1F2A44" />
         </Style>
+        <Style Selector="Button.block-cell:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#DFECFF" />
+        </Style>
         <Style Selector="Button.block-cell.selected">
-            <Setter Property="Background" Value="#E8F0FF" />
-            <Setter Property="BorderBrush" Value="#4F8DFF" />
-            <Setter Property="Foreground" Value="#3E6BD6" />
-            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Background" Value="#2864CC" />
+            <Setter Property="Foreground" Value="White" />
         </Style>
-        <Style Selector="Button.block-cell:pointerover ContentPresenter">
-            <Setter Property="Background" Value="#E8F0FF" />
-            <Setter Property="BorderBrush" Value="#4F8DFF" />
-            <Setter Property="Foreground" Value="#3E6BD6" />
-            <Setter Property="BorderThickness" Value="2" />
+        <Style Selector="Button.block-cell.selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2057B6" />
         </Style>
+        <Style Selector="TextBox.block-editor">
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+        <ContainerQuery Name="M1Page" Query="min-width:620">
+            <Style Selector="TextBox.block-editor">
+                <Setter Property="Grid.ColumnSpan" Value="1" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Grid.Row" Value="0" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 
-    <Border Classes="item-card" Padding="16" Margin="10">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="20">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-                <TextBlock Text="扇区密码:" VerticalAlignment="Center" />
-                <ComboBox Width="200" ItemsSource="{Binding PassWorldOptions}"
-                          SelectedItem="{Binding PassWorld, Mode=TwoWay}" />
-                <Button Command="{Binding LoadKeyCommand}" Theme="{DynamicResource SolidButton}" Classes="Primary">装载</Button>
-                <Button Command="{Binding ReadCommand}" Theme="{DynamicResource SolidButton}" Classes="Success">读取</Button>
-                <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
-                    <RadioButton
-                        GroupName="PWD"
-                        Content="A密码"
-                        IsChecked="{Binding PwdType,
-                    Converter={StaticResource BoolToRadioConverter},
-                    ConverterParameter=True}" />
-
-                    <RadioButton
-                        GroupName="PWD"
-                        Content="B密码"
-                        IsChecked="{Binding PwdType,
-                    Converter={StaticResource BoolToRadioConverter},
-                    ConverterParameter=False}" />
+    <Border Classes="item-card" Padding="6,8" Margin="3,6" Container.Name="M1Page" Container.Sizing="Width">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+            <WrapPanel ItemSpacing="16" LineSpacing="8" ItemsAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="扇区密码" VerticalAlignment="Center" />
+                    <ComboBox Width="164" ItemsSource="{Binding PassWorldOptions}"
+                              SelectedItem="{Binding PassWorld, Mode=TwoWay}" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <RadioButton GroupName="PWD" Content="A密码"
+                                 IsChecked="{Binding PwdType, Converter={StaticResource BoolToRadioConverter}, ConverterParameter=True}" />
+                    <RadioButton GroupName="PWD" Content="B密码"
+                                 IsChecked="{Binding PwdType, Converter={StaticResource BoolToRadioConverter}, ConverterParameter=False}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Command="{Binding LoadKeyCommand}" Theme="{DynamicResource SolidButton}" Classes="Primary">装载</Button>
+                    <Button Command="{Binding ReadCommand}" Theme="{DynamicResource SolidButton}" Classes="Success">读取</Button>
+                </StackPanel>
+            </WrapPanel>
 
-            </StackPanel>
-
-            <Grid Grid.Row="1">
-                <ItemsControl ItemsSource="{Binding Sectors}" Margin="5">
+            <ScrollViewer x:Name="SectorScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Sectors}" Margin="0,0,6,0"
+                              MinHeight="{Binding #SectorScroll.Viewport.Height}"
+                              Container.Name="SectorList" Container.Sizing="Width">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Rows="16" />
+                            <UniformGrid Classes="sectors" ColumnSpacing="8" RowSpacing="6" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SectorViewModel">
-                            <Grid ColumnDefinitions="0.5*,9.5*" RowSpacing="10" ColumnSpacing="10">
-                                <Label Classes="Ghost Blue"
-                                       Theme="{DynamicResource TagLabel}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Content="{Binding Title}" />
-                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Blocks}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="4" HorizontalAlignment="Stretch" ColumnSpacing="5" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:BlockCellViewModel">
-                                            <Button Classes="block-cell"
-                                                    Classes.selected="{Binding IsSelected}"
-                                                    Command="{Binding SelectCommand}">
-                                                <TextBlock Text="{Binding Data}"
-                                                           TextAlignment="Center"/>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Grid>
+                            <Border CornerRadius="6" Background="#A6FFFFFF" BorderBrush="#90AFCAEF" BorderThickness="1">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Border Background="#BBE5EFFF" CornerRadius="5,5,0,0" Padding="0,1">
+                                        <TextBlock Text="{Binding Title, StringFormat='扇区 {0}'}"
+                                                   TextAlignment="Center" Foreground="#315997"
+                                                   FontSize="13" FontWeight="SemiBold" />
+                                    </Border>
+                                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Blocks}" Margin="1">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:BlockCellViewModel">
+                                                <Button Classes="block-cell" Classes.selected="{Binding IsSelected}"
+                                                        ToolTip.Tip="{Binding BlockIndex, StringFormat='块 {0}'}"
+                                                        Command="{Binding SelectCommand}">
+                                                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="20">
+                                                        <TextBlock FontFamily="Consolas" FontSize="15" FontWeight="Normal"
+                                                                   TextWrapping="NoWrap" Text="{Binding Data}" />
+                                                    </Viewbox>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </Grid>
+            </ScrollViewer>
 
-            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-                <TextBlock Text="块数据：" VerticalAlignment="Center" />
-                <TextBox MinWidth="300" Foreground="OrangeRed" Text="{Binding SelectedBlockData}" />
-                <TextBlock Text="位置：" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding SelectedPosition}" VerticalAlignment="Center" Foreground="Blue" />
-                <Button Content="写入" Command="{Binding WriteCommand}" />
-                <TextBlock VerticalAlignment="Center" Text="{Binding InputNum,StringFormat='位数：{0}'}" />
-            </StackPanel>
+            <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="accent-text" VerticalAlignment="Center" Text="{Binding SelectedPosition}" />
+                <TextBox Classes="block-editor" FontFamily="Consolas" FontSize="14" TextWrapping="NoWrap"
+                         Watermark="块数据" Text="{Binding SelectedBlockData, Mode=TwoWay}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Classes="card-label" VerticalAlignment="Center" Text="{Binding InputNum, StringFormat='位数：{0} / 32'}" />
+                    <Button Content="写入" Command="{Binding WriteCommand}" />
+                </StackPanel>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

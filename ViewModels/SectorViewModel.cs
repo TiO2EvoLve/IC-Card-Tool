@@ -16,7 +16,7 @@ public partial class SectorViewModel : ViewModelBase
     public SectorViewModel(int index, M1ReadViewModel owner)
     {
         SectorIndex = index;
-        Title = $"{index}".PadLeft(2, '0') + "扇区";
+        Title = $"{index}".PadLeft(2, '0');
         Blocks = new ObservableCollection<BlockCellViewModel>(
             Enumerable.Range(0, 4).Select(b => new BlockCellViewModel(owner, index, b)));
     }

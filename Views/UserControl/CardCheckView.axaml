@@ -7,8 +7,9 @@
              xmlns:uc="clr-namespace:D8_Demo.Views.UserControl"
              x:DataType="vm:CardCheckViewModel"
              x:Class="D8_Demo.Views.UserControl.CardCheckView">
-    <Grid Margin="20" RowDefinitions="Auto,Auto,Auto" RowSpacing="20">
-        <Border Padding="20" Classes="item-card">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <Grid Margin="16,12" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+        <Border Padding="16,10" Classes="item-card">
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="10">
                     <TextBlock Text="开始检测" Classes="section-title"></TextBlock>
@@ -35,7 +36,7 @@
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
-            <Border Padding="20" Classes="item-card">
+            <Border Classes="item-card">
                 <StackPanel HorizontalAlignment="Left" Spacing="10">
                     <TextBlock Text="芯片对照表" Classes="section-title"></TextBlock>
                     <DataGrid ItemsSource="{Binding Tables}"
@@ -53,8 +54,8 @@
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="1" Padding="20" Classes="item-card">
-                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
+            <Border Grid.Column="1" Classes="item-card">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                     <!-- 通用信息：芯片型号与卡片特征 -->
                     <StackPanel Grid.Row="0" HorizontalAlignment="Left" Spacing="10">
                         <TextBlock Text="检测结果" Classes="section-title"></TextBlock>
@@ -82,7 +83,7 @@
 
                     <!-- 厂商专属面板：判出哪家就显示哪家 -->
                     <Grid Grid.Row="2">
-                        <Grid IsVisible="{Binding !IsHycosPanel}">
+                        <Grid IsVisible="{Binding IsFmcosPanel}">
                             <uc:FmcosResultView DataContext="{Binding Fmcos}" />
                         </Grid>
                         <Grid IsVisible="{Binding IsHycosPanel}">
@@ -93,7 +94,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="2" Padding="16" Classes="item-card">
+        <Border Grid.Row="2" Padding="8,2" Classes="item-card">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="8">
             <TextBlock Text="判定结果:" Classes="section-title" VerticalAlignment="Center" ></TextBlock>
             <StackPanel.Styles>
@@ -150,5 +151,25 @@
             </Border>
         </StackPanel>
         </Border>
+        <Border Grid.Row="3" Classes="item-card"
+                IsVisible="{Binding FactoryInfo, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section-title" Text="芯片出厂信息" />
+                    <TextBlock Grid.Column="1" Classes="card-label" VerticalAlignment="Center"
+                               Text="YDDD 为年份末位和年内第几天" />
+                </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding FactoryInfo.Fields}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False"
+                          GridLinesVisibility="Horizontal" RowHeight="30" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="字段名称" Binding="{Binding Name}" Width="2*" />
+                        <DataGridTextColumn Header="原始数据（HEX）" Binding="{Binding Value}" Width="1.5*" />
+                        <DataGridTextColumn Header="说明" Binding="{Binding Description}" Width="3*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>

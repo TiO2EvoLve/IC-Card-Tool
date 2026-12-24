@@ -7,7 +7,7 @@
         xmlns:userControl="clr-namespace:D8_Demo.Views.UserControl"
         xmlns:controls="clr-namespace:D8_Demo.Views.Controls"
         mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="800"
-        Height="800" Width="1500"
+        Height="900" Width="1500"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="BorderOnly"
         WindowStartupLocation="CenterScreen"
@@ -22,6 +22,23 @@
 
 
     <Window.Styles>
+        <!-- M1 单行数据需要更多横向空间。收起时跨过设备栏，保留原来的分隔条位置。 -->
+        <Style Selector="Grid.m1-active.expanded > Grid.device-pane, Grid.m1-active.expanded > GridSplitter.device-pane">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.workspace">
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <Style Selector="Grid.m1-active.expanded > Border.workspace">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="ToggleButton#ExpandM1">
+            <Setter Property="Content" Value="收起设备栏" />
+        </Style>
+        <Style Selector="ToggleButton#ExpandM1:checked">
+            <Setter Property="Content" Value="展开设备栏" />
+        </Style>
         <Style Selector="MenuItem">
             <Setter Property="Foreground" Value="#1F2A44" />
             <Setter Property="FontFamily" Value="{StaticResource AlibabaPuHuiTi}" />
@@ -35,7 +52,10 @@
     <Grid ClipToBounds="True">
         <controls:GlassBackdrop />
         <DockPanel LastChildFill="True">
-            <Grid PointerPressed="TitleBar_PointerPressed" DockPanel.Dock="Top" Background="Transparent">
+            <Grid DockPanel.Dock="Top">
+                <Border PointerPressed="TitleBar_PointerPressed" Background="Transparent" />
+                <ToggleButton x:Name="ExpandM1" IsVisible="{Binding #M1Tab.IsSelected}"
+                              HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="10">
                     <Ellipse Width="20" Height="20" Fill="#fa8c16" PointerPressed="MinWindow" />
                     <Ellipse Width="20" Height="20" Fill="#52c41a" PointerPressed="MaxWindow" />
@@ -43,7 +63,7 @@
                 </StackPanel>
             </Grid>
             <!-- 内容区，使用 Grid + GridSplitter 实现左边可拖动 -->
-            <Grid>
+            <Grid Classes.m1-active="{Binding #M1Tab.IsSelected}" Classes.expanded="{Binding #ExpandM1.IsChecked}">
                 <Grid.ColumnDefinitions>
                     <!-- 左边属性区，初始宽度 200 -->
                     <ColumnDefinition Width="400" MinWidth="200" />
@@ -54,7 +74,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- 左边属性区 -->
-                <Grid Margin="10,10,5,10" RowDefinitions="Auto,*">
+                <Grid Classes="device-pane" Margin="10,10,5,10" RowDefinitions="Auto,*">
                     <!-- 端口操作区 -->
                     <Border Padding="16" Grid.Column="0" Classes="glass-card">
                         <Grid RowDefinitions="Auto,Auto" DataContext="{Binding ContentVm}">
@@ -123,10 +143,10 @@
 
 
                 <!-- 可拖动分割条 -->
-                <GridSplitter Grid.Column="1" Background="Transparent" />
+                <GridSplitter Classes="device-pane" Grid.Column="1" Background="Transparent" />
 
                 <!-- 右边主内容区 -->
-                <Border Margin="5,10,10,10" Grid.Column="2" Classes="glass-card">
+                <Border Margin="5,10,10,10" Classes="glass-card workspace">
                     <TabControl
                         Background="Transparent"
                         SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
@@ -137,7 +157,7 @@
                         <TabItem Header="小号判断">
                             <userControl:CardCheckView DataContext="{Binding CardCheckVm}"></userControl:CardCheckView>
                         </TabItem>
-                        <TabItem Header="M1读写">
+                        <TabItem x:Name="M1Tab" Header="M1读写">
                             <userControl:M1ReadView DataContext="{Binding M1ReadVm}" />
                         </TabItem>
                         <TabItem Header="系统设置">

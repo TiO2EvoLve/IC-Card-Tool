@@ -25,6 +25,8 @@
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**" />
+        <Compile Remove="Tests\**\*.cs" />
+        <InternalsVisibleTo Include="D8_Demo.Tests" />
     </ItemGroup>
 
     <ItemGroup>

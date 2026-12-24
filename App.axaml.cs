@@ -28,7 +28,7 @@ public partial class App : Application
         Container.Register<Mdb>(Reuse.Singleton);
         Container.Register<CardErrorService>(Reuse.Singleton);
 
-        // 厂商判定：每个厂商一个判定器，互不引用；ChipIdentificationService 负责按优先级编排
+        // ChipIdentificationService 按出厂信息选择对应的厂商判定器
         Container.Register<FmcosChipReader>(Reuse.Singleton);
         Container.Register<HycosChipReader>(Reuse.Singleton);
         Container.Register<ChipIdentificationService>(Reuse.Singleton);

@@ -15,8 +15,8 @@ public partial class CardHelper
     private static partial int dc_exit(int icdev); //关闭端口
 
     [LibraryImport("dcrf32.dll")]
-    private static partial short dc_pro_commandlinkInt_hex(int idComDev, uint slen, ref byte sendbuffer, ref uint rlen,
-        ref byte databuffer, char timeout); //发指令
+    private static partial short dc_pro_commandlinkInt_hex(int idComDev, uint slen, ref byte sendbuffer, out uint rlen,
+        ref byte databuffer, byte timeout); //发指令
 
     [LibraryImport("dcrf32.dll")]
     private static partial short dc_reset(int icdev, uint sec); //复位
@@ -129,21 +129,16 @@ public partial class CardHelper
     {
         byte[] sbuff = Encoding.ASCII.GetBytes(sendbuffer);
         byte len = (byte)(sbuff.Length / 2);
-        uint rlen = 1;
-        byte[] rbuff = new byte[64];
-        int st = dc_pro_commandlinkInt_hex(icdev, len, ref sbuff[0], ref rlen, ref rbuff[0], (char)7);
-        if (st != 0)
+        // 短 APDU 最多返回 256 字节数据和两个状态字节。_hex 每字节写入两个 ASCII 字符。
+        const int maxResponseBytes = 256 + 2;
+        byte[] rbuff = new byte[maxResponseBytes * 2 + 1];
+        int st = dc_pro_commandlinkInt_hex(icdev, len, ref sbuff[0], out uint rlen, ref rbuff[0], 7);
+        if (st != 0 || rlen is 0 or > maxResponseBytes)
         {
             return null;
         }
 
-        string? strrbuff = null;
-        for (int w = 0; w < Convert.ToInt16(rlen) * 2; w++)
-        {
-            strrbuff += (char)rbuff[w];
-        }
-
-        return strrbuff;
+        return Encoding.ASCII.GetString(rbuff, 0, (int)rlen * 2);
     }
 
     /// <summary>
