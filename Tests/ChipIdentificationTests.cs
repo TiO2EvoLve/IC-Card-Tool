@@ -16,7 +16,7 @@ public class ChipIdentificationTests
         $"9F7F2A{code}1280FFFFFFFFFFFF5024C7009026C818FFFF" +
         "000100020003000400051122334400060007556677889000";
 
-    private ChipInfo Identify(string? response, bool readerSuccess = true)
+    private ChipInfo Identify(string? response, bool readerSuccess = true, bool? fmcosSuccess = null)
     {
         string? Send(string command)
         {
@@ -24,7 +24,7 @@ public class ChipIdentificationTests
             return response;
         }
         var service = new ChipIdentificationService(Send,
-            new Reader(CardVendor.Fmcos, _calls, readerSuccess),
+            new Reader(CardVendor.Fmcos, _calls, fmcosSuccess ?? readerSuccess),
             new Reader(CardVendor.Hycos, _calls, readerSuccess));
         return service.Identify(Card);
     }
@@ -58,17 +58,19 @@ public class ChipIdentificationTests
     }
 
     [Theory]
-    [InlineData(null, false, CardVendor.Unknown)]
-    [InlineData("6D00", true, CardVendor.Hycos)]
-    [InlineData("6D00", false, CardVendor.Unknown)]
-    [InlineData("9000", false, CardVendor.Unknown)]
-    [InlineData("9F7F2A00909000", false, CardVendor.Unknown)]
-    public void FailedCplcOnlyTriesHycos(string? response, bool success, CardVendor expected)
+    [InlineData(null, false, true, CardVendor.Fmcos)]
+    [InlineData("6D00", true, true, CardVendor.Hycos)]
+    [InlineData("6D00", false, true, CardVendor.Fmcos)]
+    [InlineData("6D00", false, false, CardVendor.Unknown)]
+    [InlineData("9000", false, true, CardVendor.Fmcos)]
+    [InlineData("9F7F2A00909000", false, true, CardVendor.Fmcos)]
+    public void FailedCplcFallsBackToFmcosAfterHycos(string? response, bool hycosSuccess, bool fmcosSuccess, CardVendor expected)
     {
-        var result = Identify(response, success);
+        var result = Identify(response, hycosSuccess, fmcosSuccess);
         Assert.Equal(expected, result.Vendor);
         Assert.Null(result.FactoryInfo);
-        Assert.Equal(new[] { "80CA9F7F00", "Hycos" }, _calls);
+        Assert.Equal(hycosSuccess ? ["80CA9F7F00", "Hycos"] :
+            new[] { "80CA9F7F00", "Hycos", "Fmcos" }, _calls);
     }
 
     [Fact]

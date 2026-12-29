@@ -5,7 +5,7 @@ using D8_Demo.Tool;
 namespace D8_Demo.Service.Chip;
 
 /// <summary>
-/// CPU 卡先读出厂信息，仅在无法读取时尝试用华翼版本指令识别。
+/// CPU 卡优先按出厂信息分流。无法读取时先识别华翼，再用复旦流程兜底。
 /// </summary>
 public sealed class ChipIdentificationService
 {
@@ -28,7 +28,7 @@ public sealed class ChipIdentificationService
     {
         var factory = CplcInfo.Parse(_send("80CA9F7F00"));
         if (factory is null)
-            return _hycos.TryRead(card) ?? new ChipInfo(CardVendor.Unknown);
+            return _hycos.TryRead(card) ?? _fmcos.TryRead(card) ?? new ChipInfo(CardVendor.Unknown);
 
         // 已确认厂商时，即使专用的型号指令失败，也保留厂商和完整出厂信息。
         var info = factory.ManufacturerCode switch

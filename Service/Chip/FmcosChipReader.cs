@@ -7,7 +7,7 @@ namespace D8_Demo.Service.Chip;
 
 /// <summary>
 /// 复旦（FMCOS）芯片判定。
-/// 仅在出厂信息确认复旦后执行：
+/// 出厂信息确认复旦，或出厂信息不可用且华翼未识别时执行。
 /// 选临时目录 → 80CA00F10A 读芯片信息，9000 则在型号表里匹配 FM1280 系列，
 /// 否则按 ATQA / ATS 推断 FM1208 系列。
 /// </summary>
@@ -35,7 +35,8 @@ public sealed class FmcosChipReader(CardHelper cardHelper) : IChipReader
         cardHelper.APDU(SelectTemporaryMf);
         var response = cardHelper.APDU(ReadChipInfo);
 
-        if (response == null) return new ChipInfo(Vendor) { RawResponse = "空" };
+        // 兜底时不能把无响应当成确认复旦，否则可能触发外部认证。
+        if (string.IsNullOrEmpty(response)) return null;
 
         return response.EndsWith("9000", StringComparison.Ordinal)
             ? new ChipInfo(Vendor) { Model = ResolveFm1280(response), RawResponse = response }

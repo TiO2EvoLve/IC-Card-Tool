@@ -28,10 +28,12 @@
         </Style>
         <Style Selector="Border.workspace">
             <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Margin" Value="5,10,16,10" />
         </Style>
         <Style Selector="Grid.m1-active.expanded > Border.workspace">
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Margin" Value="16,10" />
         </Style>
         <Style Selector="ToggleButton#ExpandM1">
             <Setter Property="Content" Value="收起设备栏" />
@@ -74,7 +76,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- 左边属性区 -->
-                <Grid Classes="device-pane" Margin="10,10,5,10" RowDefinitions="Auto,*">
+                <Grid Classes="device-pane" Margin="16,10,5,10" RowDefinitions="Auto,*">
                     <!-- 端口操作区 -->
                     <Border Padding="16" Grid.Column="0" Classes="glass-card">
                         <Grid RowDefinitions="Auto,Auto" DataContext="{Binding ContentVm}">
@@ -146,7 +148,7 @@
                 <GridSplitter Classes="device-pane" Grid.Column="1" Background="Transparent" />
 
                 <!-- 右边主内容区 -->
-                <Border Margin="5,10,10,10" Classes="glass-card workspace">
+                <Border Classes="glass-card workspace">
                     <TabControl
                         Background="Transparent"
                         SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
