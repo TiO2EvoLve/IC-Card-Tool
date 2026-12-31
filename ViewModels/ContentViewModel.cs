@@ -1,17 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
 using D8_Demo.Enum;
 using D8_Demo.Models;
 using D8_Demo.Tool;
+using MiniExcelLibs;
 using MsBox.Avalonia;
+using MsBox.Avalonia.Dto;
+using MsBox.Avalonia.Models;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Stateless;
@@ -74,7 +80,7 @@ public sealed partial class ContentViewModel : ReactiveObject
     ];
     //选中的波特率
     [Reactive] private string? _selectedOption = "115200";
-    //当前卡号
+    // 下张新卡的编号
     [Reactive] private string _sn = "1";
     //是否保存开关
     [Reactive] private bool _isChecked = true;
@@ -237,18 +243,23 @@ public sealed partial class ContentViewModel : ReactiveObject
                     Status = string.IsNullOrEmpty(ats) ? State.非CPU卡 : State.读卡中;
                     if (previousUid == cardUid) Status = State.同一张卡;
 
-                    var existing = Cards.FirstOrDefault(card => card.UID10_ == uid10Raw);
-                    if (existing == null)
+                    var item = Cards.FirstOrDefault(card => card.UID10_ == uid10Raw);
+                    if (item == null)
                     {
-                        var item = new Card
+                        item = new Card
                         {
                             UID10 = uid10, UID10_ = uid10Raw, UID16 = uid16, UID16_ = uid16Raw, ATS = atsText,
                             Time = DateTime.Now
                         };
                         if (IsChecked)
                         {
+                            if (!TryGetNextSn(Sn, out var next))
+                            {
+                                Status = State.卡号无效;
+                                return;
+                            }
                             item.SN = Sn;
-                            Sn = (Convert.ToInt32(Sn) + 1).ToString();
+                            Sn = next;
                         }
 
                         Cards.Add(item);
@@ -257,9 +268,9 @@ public sealed partial class ContentViewModel : ReactiveObject
                     else if (!string.IsNullOrEmpty(ats))
                     {
                         // 之前（如第一轮卡未稳定）没读到 ATS 记为「非CPU卡」，后续读到就补全记录
-                        if (existing.ATS != ats)
+                        if (item.ATS != ats)
                         {
-                            existing.ATS = ats;
+                            item.ATS = ats;
                             Status = State.读卡中;
                         }
                     }
@@ -295,6 +306,16 @@ public sealed partial class ContentViewModel : ReactiveObject
     [ReactiveCommand]
     private void ClearCards() => Cards.Clear();
 
+    private static bool TryGetNextSn(string? value, out string next)
+    {
+        next = "";
+        if (!ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            || number == ulong.MaxValue) return false;
+
+        next = (number + 1).ToString(CultureInfo.InvariantCulture).PadLeft(value.Length, '0');
+        return true;
+    }
+
     [ReactiveCommand]
     private async Task SaveData()
     {
@@ -304,24 +325,51 @@ public sealed partial class ContentViewModel : ReactiveObject
             return;
         }
 
-        var destination = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "卡片信息.mdb");
-        try
-        {
-            await Task.Run(() => File.Copy("temple/卡片信息.mdb", destination, true));
-        }
-        catch (Exception ex)
-        {
-            await ShowMessage("失败", $"保存失败：{ex.Message}");
-            return;
-        }
+        if (App.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktopApp ||
+            desktopApp.MainWindow is not { } owner) return;
 
-        var sqls = new List<string> { "DELETE FROM kahao" };
-        sqls.AddRange(Cards.Select(card =>
-            $"INSERT INTO kahao (SN, ATS, UID16, UID16_, UID10, UID10_, [Time]) VALUES ('{card.SN}', '{card.ATS}', '{card.UID16}', '{card.UID16_}', '{card.UID10}', '{card.UID10_}', #{card.Time:yyyy-MM-dd HH:mm:ss}#)"));
+        var format = await MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ContentTitle = "保存卡片信息",
+            ContentMessage = "请选择保存到桌面的文件格式",
+            ButtonDefinitions = new[]
+            {
+                new ButtonDefinition { Name = "MDB" },
+                new ButtonDefinition { Name = "Excel" },
+                new ButtonDefinition { Name = "取消", IsCancel = true }
+            }
+        }).ShowWindowDialogAsync(owner);
+        if (format is not ("MDB" or "Excel")) return;
+
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         try
         {
-            await Task.Run(() => _mdb.ExecuteBatch(destination, sqls));
-            await ShowMessage("成功", "数据已保存到桌面");
+            string fileName;
+            if (format == "Excel")
+            {
+                fileName = $"卡片信息_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                var cards = Cards.ToArray();
+                await Task.Run(() => MiniExcel.SaveAs(Path.Combine(desktop, fileName), cards, sheetName: "卡片信息"));
+            }
+            else
+            {
+                if (!Mdb.IsEngineInstalled())
+                {
+                    await ShowMessage("警告", "未检测到可用的 Microsoft Access 数据库引擎。请安装与程序位数匹配的引擎，或选择保存为 Excel。");
+                    return;
+                }
+
+                fileName = "卡片信息.mdb";
+                var destination = Path.Combine(desktop, fileName);
+                var sqls = new List<string> { "DELETE FROM kahao" };
+                sqls.AddRange(Cards.Select(card =>
+                    $"INSERT INTO kahao (SN, ATS, UID16, UID16_, UID10, UID10_, [Time]) VALUES ('{card.SN}', '{card.ATS}', '{card.UID16}', '{card.UID16_}', '{card.UID10}', '{card.UID10_}', #{card.Time:yyyy-MM-dd HH:mm:ss}#)"));
+                var template = Path.Combine(AppContext.BaseDirectory, "temple", fileName);
+                await Task.Run(() => File.Copy(template, destination, true));
+                await _mdb.ExecuteBatch(destination, sqls);
+            }
+            await ShowMessage("成功", $"已保存到桌面：{fileName}");
         }
         catch (Exception ex)
         {

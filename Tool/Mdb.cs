@@ -9,12 +9,25 @@ namespace D8_Demo.Tool;
 
 public class Mdb
 {
+    private const string Provider = "Microsoft.ACE.OLEDB.12.0";
+
+    public static bool IsEngineInstalled()
+    {
+        using var providers = OleDbEnumerator.GetRootEnumerator();
+        while (providers.Read())
+        {
+            if (string.Equals(providers["SOURCES_NAME"] as string, Provider, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     //批量执行sql
     public async Task ExecuteBatch(string filePath, List<string> sqls)
     {
         await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            var _connectionString = $@"Provider=Microsoft.ACE.OLEDB.12.0;Data Source={filePath};";
+            var _connectionString = $@"Provider={Provider};Data Source={filePath};";
             using (var connection = new OleDbConnection(_connectionString))
             {
                 connection.Open();

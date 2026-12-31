@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using MiniExcelLibs.Attributes;
 
 namespace D8_Demo.Models;
 
@@ -8,13 +9,29 @@ public class Card : INotifyPropertyChanged
 {
     private string? _ats;
 
-    public string? SN { get; set; }
+    [ExcelColumnWidth(20)]
+    public string? SN
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
+    [ExcelColumnWidth(14)]
     public string? UID16 { get; set; }
+    [ExcelColumnWidth(14)]
     public string? UID16_ { get; set; }
+    [ExcelColumnWidth(16)]
     public string? UID10 { get; set; }
+    [ExcelColumnWidth(16)]
     public string? UID10_ { get; set; }
 
     /// <summary>读到的 ATS；卡刚放上未稳定时可能先是「非CPU卡」，后续读到会更新。</summary>
+    [ExcelColumnWidth(48)]
     public string? ATS
     {
         get => _ats;
@@ -26,6 +43,7 @@ public class Card : INotifyPropertyChanged
         }
     }
 
+    [ExcelColumnWidth(24)]
     public DateTime Time { get; set; }
 
     public event PropertyChangedEventHandler? PropertyChanged;

@@ -1,39 +1,57 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        WindowStartupLocation="CenterScreen"
-        Width="500" Height="700"
-        x:Class="D8_Demo.Views.LoadM1KeyView"
         xmlns:vm="using:D8_Demo.ViewModels"
         xmlns:controls="clr-namespace:D8_Demo.Views.Controls"
+        x:Class="D8_Demo.Views.LoadM1KeyView"
         x:DataType="vm:LoadM1KeyViewModel"
-        Title="装载M1扇区密码">
-
-        <Design.DataContext>
-                <vm:LoadM1KeyViewModel />
-        </Design.DataContext>
-
+        WindowStartupLocation="CenterOwner"
+        Width="540" Height="720" MinWidth="490" MinHeight="340"
+        Title="装载 M1 扇区密码">
+    <Window.Styles>
+        <Style Selector="Button.preset">
+            <Setter Property="Width" Value="52" />
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
     <Grid ClipToBounds="True">
         <controls:GlassBackdrop />
-        <Border Classes="glass-card" Padding="20" Margin="16">
-            <Grid RowDefinitions="Auto,*">
-
-                <ItemsControl ItemsSource="{Binding KeyList}" >
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBox Text="{Binding Value, Mode=TwoWay}"
-                                     Margin="0,4"
-                                     PlaceholderText="请输入..." />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <Button Grid.Row="1" Command="{Binding LoadingKeyCommand}">装载</Button>
+        <Border Classes="glass-card" Padding="16" Margin="14">
+            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,12,0">
+                    <TextBlock Text="填充全部扇区" FontWeight="Bold" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="preset" Content="全 0" Command="{Binding FillAllCommand}" CommandParameter="0" />
+                        <Button Classes="preset" Content="全 1" Command="{Binding FillAllCommand}" CommandParameter="1" />
+                        <Button Classes="preset" Content="全 F" Command="{Binding FillAllCommand}" CommandParameter="F" />
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding KeyList}" Margin="0,0,12,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KeyItem">
+                                <Grid ColumnDefinitions="58,*,Auto" ColumnSpacing="8" Margin="0,3">
+                                    <TextBlock Text="{Binding Index, StringFormat='扇区 {0}'}" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1" FontFamily="Consolas" FontSize="15"
+                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             PlaceholderText="12 位十六进制" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Button Classes="preset" Content="全 0" Command="{Binding FillCommand}" CommandParameter="0" />
+                                        <Button Classes="preset" Content="全 1" Command="{Binding FillCommand}" CommandParameter="1" />
+                                        <Button Classes="preset" Content="全 F" Command="{Binding FillCommand}" CommandParameter="F" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Grid.Row="2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="#B42318" />
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                    <Button Content="取消" Click="OnCancel" />
+                    <Button Content="装载密码" Click="OnLoadKeys" Theme="{DynamicResource SolidButton}"
+                            Classes="Primary" FontWeight="Bold" MinWidth="100" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>
-
-
 </Window>

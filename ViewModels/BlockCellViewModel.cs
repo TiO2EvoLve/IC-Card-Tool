@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Threading.Tasks;
 
 namespace D8_Demo.ViewModels;
 
@@ -10,8 +11,10 @@ public partial class BlockCellViewModel : ViewModelBase
     public int SectorIndex { get; }
     public int BlockIndex { get; }
 
-    [ObservableProperty]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasData))]
     private string data = "";
+    public bool HasData => Data.Length == 32;
+    public bool IsTrailer => BlockIndex == 3;
 
     public bool IsSelected =>
         _owner.SelectedSectorIndex == SectorIndex && _owner.SelectedBlockIndex == BlockIndex;
@@ -32,4 +35,7 @@ public partial class BlockCellViewModel : ViewModelBase
     }
     [RelayCommand]
     private void Select() => _owner.SelectBlock(SectorIndex, BlockIndex);
+
+    [RelayCommand]
+    private Task Edit(string? preset) => _owner.EditBlock(this, preset);
 }

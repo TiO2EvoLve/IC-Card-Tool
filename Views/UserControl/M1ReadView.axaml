@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -54,26 +54,18 @@
         <Style Selector="Button.block-cell.selected:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#2057B6" />
         </Style>
-        <Style Selector="TextBox.block-editor">
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-            <Setter Property="Grid.Row" Value="1" />
-        </Style>
-        <ContainerQuery Name="M1Page" Query="min-width:620">
-            <Style Selector="TextBox.block-editor">
-                <Setter Property="Grid.ColumnSpan" Value="1" />
-                <Setter Property="Grid.Column" Value="1" />
-                <Setter Property="Grid.Row" Value="0" />
-            </Style>
-        </ContainerQuery>
     </UserControl.Styles>
 
-    <Border Classes="item-card" Padding="6,8" Margin="3,6" Container.Name="M1Page" Container.Sizing="Width">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+    <Border Classes="item-card" Padding="6,8" Margin="3,6">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
             <WrapPanel ItemSpacing="16" LineSpacing="8" ItemsAlignment="Center">
+                <Button Command="{Binding ReadCommand}" Theme="{DynamicResource SolidButton}" Classes="Primary"
+                        MinWidth="110" MinHeight="42" FontSize="17" FontWeight="Bold"
+                        HorizontalContentAlignment="Center" Content="读取 M1" />
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Text="扇区密码" VerticalAlignment="Center" />
-                    <ComboBox Width="164" ItemsSource="{Binding PassWorldOptions}"
-                              SelectedItem="{Binding PassWorld, Mode=TwoWay}" />
+                    <ComboBox Width="178" ItemsSource="{Binding PasswordOptions}"
+                              SelectedIndex="{Binding PasswordIndex, Mode=TwoWay}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <RadioButton GroupName="PWD" Content="A密码"
@@ -81,10 +73,7 @@
                     <RadioButton GroupName="PWD" Content="B密码"
                                  IsChecked="{Binding PwdType, Converter={StaticResource BoolToRadioConverter}, ConverterParameter=False}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Command="{Binding LoadKeyCommand}" Theme="{DynamicResource SolidButton}" Classes="Primary">装载</Button>
-                    <Button Command="{Binding ReadCommand}" Theme="{DynamicResource SolidButton}" Classes="Success">读取</Button>
-                </StackPanel>
+                <Button Command="{Binding LoadKeyCommand}" Content="装载密码" />
             </WrapPanel>
 
             <ScrollViewer x:Name="SectorScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
@@ -115,8 +104,28 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:BlockCellViewModel">
                                                 <Button Classes="block-cell" Classes.selected="{Binding IsSelected}"
-                                                        ToolTip.Tip="{Binding BlockIndex, StringFormat='块 {0}'}"
-                                                        Command="{Binding SelectCommand}">
+                                                        ToolTip.Tip="{Binding BlockIndex, StringFormat='块 {0} · 右键编辑或复制'}"
+                                                        Command="{Binding SelectCommand}" IsEnabled="{Binding HasData}">
+                                                    <Button.ContextMenu>
+                                                        <ContextMenu Opened="SelectMenuBlock">
+                                                            <MenuItem Header="编辑…" Command="{Binding EditCommand}" />
+                                                            <MenuItem Header="复制块数据" Click="CopyRawBlock" />
+                                                            <Separator />
+                                                            <MenuItem IsVisible="{Binding !IsTrailer}" Header="重置为全 0…" Command="{Binding EditCommand}" CommandParameter="0" />
+                                                            <MenuItem IsVisible="{Binding !IsTrailer}" Header="重置为全 1…" Command="{Binding EditCommand}" CommandParameter="1" />
+                                                            <MenuItem IsVisible="{Binding !IsTrailer}" Header="重置为全 F…" Command="{Binding EditCommand}" CommandParameter="F" />
+                                                            <MenuItem Header="Key A" IsVisible="{Binding IsTrailer}">
+                                                                <MenuItem Header="重置为全 0…" Command="{Binding EditCommand}" CommandParameter="A0" />
+                                                                <MenuItem Header="重置为全 1…" Command="{Binding EditCommand}" CommandParameter="A1" />
+                                                                <MenuItem Header="重置为全 F…" Command="{Binding EditCommand}" CommandParameter="AF" />
+                                                            </MenuItem>
+                                                            <MenuItem Header="Key B" IsVisible="{Binding IsTrailer}">
+                                                                <MenuItem Header="重置为全 0…" Command="{Binding EditCommand}" CommandParameter="B0" />
+                                                                <MenuItem Header="重置为全 1…" Command="{Binding EditCommand}" CommandParameter="B1" />
+                                                                <MenuItem Header="重置为全 F…" Command="{Binding EditCommand}" CommandParameter="BF" />
+                                                            </MenuItem>
+                                                        </ContextMenu>
+                                                    </Button.ContextMenu>
                                                     <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="20">
                                                         <TextBlock FontFamily="Consolas" FontSize="15" FontWeight="Normal"
                                                                    TextWrapping="NoWrap" Text="{Binding Data}" />
@@ -131,16 +140,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-
-            <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <TextBlock Classes="accent-text" VerticalAlignment="Center" Text="{Binding SelectedPosition}" />
-                <TextBox Classes="block-editor" FontFamily="Consolas" FontSize="14" TextWrapping="NoWrap"
-                         Watermark="块数据" Text="{Binding SelectedBlockData, Mode=TwoWay}" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Classes="card-label" VerticalAlignment="Center" Text="{Binding InputNum, StringFormat='位数：{0} / 32'}" />
-                    <Button Content="写入" Command="{Binding WriteCommand}" />
-                </StackPanel>
-            </Grid>
         </Grid>
     </Border>
 </UserControl>

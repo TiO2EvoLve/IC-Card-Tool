@@ -1,49 +1,69 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using D8_Demo.Tool;
-using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 
 namespace D8_Demo.ViewModels;
 
-public partial class LoadM1KeyViewModel : ReactiveObject
+public partial class LoadM1KeyViewModel(CardHelper cardHelper, ContentViewModel contentViewModel) : ViewModelBase
 {
-    private CardHelper _cardHelper;
-    private readonly ContentViewModel CVM;
-    public ObservableCollection<KeyItem> KeyList { get; set; } = [];
+    private byte _mode;
+    [ObservableProperty] private KeyItem[] keyList = [];
+    [ObservableProperty] private string error = "";
 
-    public LoadM1KeyViewModel(CardHelper cardHelper, ContentViewModel contentViewModel)
+    public void Prepare(byte mode, string[] keys)
     {
-        _cardHelper = cardHelper;
-        CVM = contentViewModel;
-        //初始化数据
-        for (int i = 0; i < 16; i++)
-        {
-            KeyList.Add(new KeyItem("FFFFFFFFFFFF"));
-        }
+        _mode = mode;
+        Error = "";
+        KeyList = keys.Select((key, index) => new KeyItem(index, key ?? "FFFFFFFFFFFF")).ToArray();
     }
 
-    [ReactiveCommand]
-    public void LoadingKey()
+    [RelayCommand]
+    private void FillAll(string digit)
     {
-        for (int i = 0; i < 16; i++)
+        foreach (var item in KeyList) item.Fill(digit);
+        Error = "";
+    }
+
+    public string[]? LoadKeys()
+    {
+        var keys = new string[KeyList.Length];
+        foreach (var item in KeyList)
         {
-            if (_cardHelper.LoadKey(i, KeyList[i].Value))
+            var key = item.Value?.Trim();
+            if (key is not { Length: 12 } || !key.All(Uri.IsHexDigit))
             {
-                CVM.AddLog($"扇区密钥{i}装载成功");
+                Error = $"扇区 {item.Index} 的密码须为 12 位十六进制字符（0–9、A–F）。";
+                return null;
             }
-            else
-            {
-                CVM.AddLog($"扇区密钥{i}装载失败");
-            }
+            keys[item.Index] = key.ToUpperInvariant();
         }
+
+        if (!cardHelper.isConnected)
+        {
+            Error = "请先打开读卡器端口。";
+            return null;
+        }
+
+        for (var i = 0; i < keys.Length; i++)
+        {
+            if (cardHelper.LoadKey(i, keys[i], _mode)) continue;
+            Error = $"扇区 {i} 装载失败，请检查读卡器后重试。";
+            contentViewModel.AddLog(Error);
+            return null;
+        }
+
+        contentViewModel.AddLog($"已装载 {keys.Length} 个扇区的 {(_mode == 0 ? "A" : "B")} 密码");
+        return keys;
     }
 }
 
-public partial class KeyItem (string value) : ReactiveObject
+public partial class KeyItem(int index, string initialValue) : ViewModelBase
 {
-    [Reactive]
-    public partial string Value { get; set; }= value;
-    
+    public int Index { get; } = index;
+    [ObservableProperty] private string value = initialValue;
+
+    [RelayCommand]
+    public void Fill(string digit) => Value = new string(digit[0], 12);
 }

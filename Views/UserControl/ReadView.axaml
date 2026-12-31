@@ -15,8 +15,9 @@
     
     <Grid Margin="20" RowDefinitions="Auto,Auto,*"  >
         <StackPanel Margin="20" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-            <TextBlock Text="卡号：" VerticalAlignment="Center"></TextBlock>
-            <TextBox MinLines="1" Text="{Binding Sn}" MinWidth="200"></TextBox>
+            <TextBlock Text="下张卡号：" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Sn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="180"
+                     ToolTip.Tip="放卡前可直接修改，录入新卡后自动加 1" />
             <PathIcon Data="M 12,2A 10,10 0 1 1 11.999,2Z"
                       Width="24" Height="24"
                       Foreground="{Binding FindCard}" />
@@ -48,8 +49,9 @@
                         <TextBlock Text="保存数据 :" HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
                         <ToggleSwitch IsChecked="{Binding IsChecked}" Theme="{DynamicResource SimpleToggleSwitch}"/>
                         <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsChecked}">
-                            <TextBlock Text="下张卡号 :" HorizontalAlignment="Center" VerticalAlignment="Center"></TextBlock>
-                            <TextBox IsReadOnly="True" Text="{Binding Sn}" MinWidth="200"></TextBox>
+                            <TextBlock Text="下张卡号：" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding Sn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="160"
+                                     ToolTip.Tip="直接输入下一张新卡的卡号，已录入的卡号不会改变" />
                             <Button Command="{Binding SaveDataCommand}" Theme="{DynamicResource SolidButton}" >保存</Button>
                             <Button Command="{Binding ClearCardsCommand}" Theme="{DynamicResource SolidButton}" Classes="Warning" >清空</Button>
                         </StackPanel>

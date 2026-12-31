@@ -1,0 +1,159 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:D8_Demo.ViewModels"
+        xmlns:converter="clr-namespace:D8_Demo.Converter"
+        x:Class="D8_Demo.Views.M1BlockEditorWindow"
+        x:DataType="vm:M1ReadViewModel" x:Name="EditorWindow"
+        WindowStartupLocation="CenterOwner" Width="760" MinWidth="510"
+        SizeToContent="Height" Title="编辑 M1 数据块">
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Offset="0" Color="#C9C6FF" />
+            <GradientStop Offset="0.5" Color="#D2E4FF" />
+            <GradientStop Offset="1" Color="#EFFCFF" />
+        </LinearGradientBrush>
+    </Window.Background>
+    <Window.Resources>
+        <converter:BoolToRadioConverter x:Key="BoolToRadioConverter" />
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="UniformGrid.byte-grid">
+            <Setter Property="Columns" Value="4" />
+        </Style>
+        <ContainerQuery Name="BlockEditor" Query="min-width:340">
+            <Style Selector="UniformGrid.byte-grid">
+                <Setter Property="Columns" Value="8" />
+            </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="BlockEditor" Query="min-width:660">
+            <Style Selector="UniformGrid.byte-grid">
+                <Setter Property="Columns" Value="16" />
+            </Style>
+        </ContainerQuery>
+        <Style Selector="Border.byte-slot">
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Background" Value="#DDE6F3" />
+        </Style>
+        <Style Selector="Border.byte-slot.group-start">
+            <Setter Property="Margin" Value="5,0,0,0" />
+        </Style>
+        <Style Selector="Border.byte-slot.key-a">
+            <Setter Property="Background" Value="#BEDCFF" />
+        </Style>
+        <Style Selector="Border.byte-slot.access">
+            <Setter Property="Background" Value="#FFDBB5" />
+        </Style>
+        <Style Selector="Border.byte-slot.key-b">
+            <Setter Property="Background" Value="#BDEBD6" />
+        </Style>
+        <Style Selector="TextBox.hex">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="29" />
+            <Setter Property="Padding" Value="1,0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="#88FFFFFF" />
+            <Setter Property="IsUndoEnabled" Value="False" />
+        </Style>
+        <Style Selector="TextBox.hex.changed">
+            <Setter Property="Background" Value="#FFE684" />
+        </Style>
+        <Style Selector="TextBox.hex.incomplete">
+            <Setter Property="BorderBrush" Value="#C32731" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </Window.Styles>
+
+    <Grid ClipToBounds="True">
+        <Border Classes="glass-card" Margin="14" Padding="18" Container.Name="BlockEditor" Container.Sizing="Width">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="{Binding SelectedPosition}" VerticalAlignment="Center" FontSize="17" FontWeight="Bold" />
+                        <TextBlock Text="{Binding Editor.Status}" VerticalAlignment="Center" FontSize="13" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <RadioButton Content="字节" GroupName="M1EditorMode"
+                                     IsChecked="{Binding WholeMode, Mode=TwoWay, Converter={StaticResource BoolToRadioConverter}, ConverterParameter=False}" />
+                        <RadioButton Content="整段" GroupName="M1EditorMode"
+                                     IsChecked="{Binding WholeMode, Mode=TwoWay, Converter={StaticResource BoolToRadioConverter}, ConverterParameter=True}" />
+                    </StackPanel>
+                </Grid>
+                <WrapPanel IsVisible="{Binding Editor.IsTrailer}" ItemSpacing="10" ItemsAlignment="Center">
+                    <TextBlock Background="#BEDCFF" Text=" 00–05  Key A " />
+                    <TextBlock Background="#FFDBB5" Text=" 06–09  控制位及用户字节 " />
+                    <TextBlock Background="#BDEBD6" Text=" 10–15  Key B " />
+                    <TextBlock Text="{Binding Editor.KeyHint}" IsVisible="{Binding !Editor.CanWrite}" Foreground="#9E301C" />
+                </WrapPanel>
+                <ItemsControl x:Name="ByteInputs" IsVisible="{Binding !WholeMode}" ItemsSource="{Binding Editor.Bytes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Classes="byte-grid" ColumnSpacing="3" RowSpacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:M1ByteEditor">
+                            <Border Classes="byte-slot" Classes.group-start="{Binding GroupStart}"
+                                    Classes.key-a="{Binding KeyA}" Classes.access="{Binding Control}" Classes.key-b="{Binding KeyB}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" TextAlignment="Center"
+                                               FontSize="11" Foreground="#29415E" />
+                                    <TextBox Classes="hex" Classes.changed="{Binding Changed}" Classes.incomplete="{Binding Incomplete}"
+                                             MaxLength="2" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             GotFocus="SelectByte" PastingFromClipboard="PasteHex" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox Classes="hex" Classes.changed="{Binding Editor.HasChanges}" Classes.incomplete="{Binding !Editor.CanWrite}"
+                         IsVisible="{Binding WholeMode}" MaxLength="32" TextWrapping="NoWrap"
+                         Text="{Binding Editor.WholeText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip.Tip="问号表示未填写的位置，写入前请补齐" PastingFromClipboard="PasteHex" />
+                <TextBlock IsVisible="{Binding Editor.HasMessage}" Text="{Binding Editor.Message}"
+                           Foreground="#A52626" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button Content="复制" Click="CopyBlock" IsEnabled="{Binding Editor.CanWrite}"
+                                ToolTip.Tip="复制完整的 32 位数据" />
+                        <Button Content="粘贴" Click="PasteBlock" ToolTip.Tip="粘贴完整的 16 字节数据" />
+                        <Button Content="填充 ▾" ToolTip.Tip="填充当前编辑内容，点击写入后才会修改卡片">
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="全 F" IsVisible="{Binding !Editor.IsTrailer}"
+                                              Command="{Binding Editor.FillBlockCommand}" CommandParameter="F" />
+                                    <MenuItem Header="全 0" IsVisible="{Binding !Editor.IsTrailer}"
+                                              Command="{Binding Editor.FillBlockCommand}" CommandParameter="0" />
+                                    <MenuItem Header="全 1" IsVisible="{Binding !Editor.IsTrailer}"
+                                              Command="{Binding Editor.FillBlockCommand}" CommandParameter="1" />
+                                    <MenuItem Header="Key A" IsVisible="{Binding Editor.IsTrailer}">
+                                        <MenuItem Header="全 F" Command="{Binding Editor.FillKeyACommand}" CommandParameter="F" />
+                                        <MenuItem Header="全 0" Command="{Binding Editor.FillKeyACommand}" CommandParameter="0" />
+                                        <MenuItem Header="全 1" Command="{Binding Editor.FillKeyACommand}" CommandParameter="1" />
+                                    </MenuItem>
+                                    <MenuItem Header="Key B" IsVisible="{Binding Editor.IsTrailer}">
+                                        <MenuItem Header="全 F" Command="{Binding Editor.FillKeyBCommand}" CommandParameter="F" />
+                                        <MenuItem Header="全 0" Command="{Binding Editor.FillKeyBCommand}" CommandParameter="0" />
+                                        <MenuItem Header="全 1" Command="{Binding Editor.FillKeyBCommand}" CommandParameter="1" />
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Content="恢复" Command="{Binding Editor.RestoreCommand}"
+                                ToolTip.Tip="恢复原始数据，未验证的密钥保持空白" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Content="取消" Click="CancelEdit" />
+                        <Button Content="写入" Theme="{DynamicResource SolidButton}" Classes="Primary" MinWidth="76"
+                                IsEnabled="{Binding Editor.CanWrite}" Command="{Binding WriteCommand}"
+                                CommandParameter="{Binding #EditorWindow}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
