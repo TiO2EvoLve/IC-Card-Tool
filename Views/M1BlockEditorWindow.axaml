@@ -4,15 +4,9 @@
         xmlns:converter="clr-namespace:D8_Demo.Converter"
         x:Class="D8_Demo.Views.M1BlockEditorWindow"
         x:DataType="vm:M1ReadViewModel" x:Name="EditorWindow"
-        WindowStartupLocation="CenterOwner" Width="760" MinWidth="510"
-        SizeToContent="Height" Title="编辑 M1 数据块">
-    <Window.Background>
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Offset="0" Color="#C9C6FF" />
-            <GradientStop Offset="0.5" Color="#D2E4FF" />
-            <GradientStop Offset="1" Color="#EFFCFF" />
-        </LinearGradientBrush>
-    </Window.Background>
+        WindowStartupLocation="CenterOwner" Width="760" MinWidth="600"
+        SizeToContent="Height" Title="编辑 M1 数据块"
+        Background="{DynamicResource WindowBackgroundBrush}">
     <Window.Resources>
         <converter:BoolToRadioConverter x:Key="BoolToRadioConverter" />
     </Window.Resources>
@@ -89,10 +83,12 @@
                     <TextBlock Background="#BDEBD6" Text=" 10–15  Key B " />
                     <TextBlock Text="{Binding Editor.KeyHint}" IsVisible="{Binding !Editor.CanWrite}" Foreground="#9E301C" />
                 </WrapPanel>
-                <ItemsControl x:Name="ByteInputs" IsVisible="{Binding !WholeMode}" ItemsSource="{Binding Editor.Bytes}">
+                <ItemsControl x:Name="ByteInputs" Margin="4,0" IsVisible="{Binding !WholeMode}"
+                              ItemsSource="{Binding Editor.Bytes}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Classes="byte-grid" ColumnSpacing="3" RowSpacing="4" />
+                            <UniformGrid Classes="byte-grid" ColumnSpacing="3" RowSpacing="4"
+                                         UseLayoutRounding="False" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>

@@ -86,6 +86,8 @@ public sealed partial class ContentViewModel : ReactiveObject
     [Reactive] private bool _isChecked = true;
     //读卡列表绑定
     public ObservableCollection<Card> Cards { get; } = new();
+    public Card? LastReadCard { get; private set; }
+    public event Action<Card>? CardLocated;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _isRunning;
@@ -210,6 +212,7 @@ public sealed partial class ContentViewModel : ReactiveObject
                 var cardUid = _cardHelper.FindCard();
                 if (cardUid == 0)
                 {
+                    previousUid = 0;
                     await UiAsync(Clear);
                     await Task.Delay(_settings.SleepTime, token);
                     continue;
@@ -274,6 +277,13 @@ public sealed partial class ContentViewModel : ReactiveObject
                             Status = State.读卡中;
                         }
                     }
+
+                    // 卡留在读卡器上时只定位一次，便于手动浏览其他记录。
+                    if (previousUid != cardUid || LastReadCard != item)
+                    {
+                        LastReadCard = item;
+                        CardLocated?.Invoke(item);
+                    }
                 });
                 previousUid = cardUid;
                 if (previousUid == cardUid) await Task.Delay(500, token);
@@ -304,7 +314,11 @@ public sealed partial class ContentViewModel : ReactiveObject
 
     private static Task UiAsync(Action action) => Dispatcher.UIThread.InvokeAsync(action).GetTask();
     [ReactiveCommand]
-    private void ClearCards() => Cards.Clear();
+    private void ClearCards()
+    {
+        LastReadCard = null;
+        Cards.Clear();
+    }
 
     private static bool TryGetNextSn(string? value, out string next)
     {

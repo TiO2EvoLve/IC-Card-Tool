@@ -56,9 +56,10 @@
                             <Button Command="{Binding ClearCardsCommand}" Theme="{DynamicResource SolidButton}" Classes="Warning" >清空</Button>
                         </StackPanel>
                     </StackPanel> 
-                    <DataGrid Grid.Row="1" Margin="0,20,0,0" ItemsSource="{Binding Cards}" 
+                    <DataGrid x:Name="CardsGrid" Grid.Row="1" Margin="0,20,0,0" ItemsSource="{Binding Cards}"
                               AutoGenerateColumns="False"
                               CanUserResizeColumns="True"
+                              SelectionMode="Single"
                               GridLinesVisibility="All">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="SN" Binding="{Binding SN}" Width="Auto" IsVisible="{Binding IsChecked}" />

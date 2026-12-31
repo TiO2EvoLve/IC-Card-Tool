@@ -7,44 +7,19 @@
              IsHitTestVisible="False">
     <Grid ClipToBounds="True">
         <!-- 第1层：底层大渐变 -->
-        <Border>
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Offset="0" Color="#C9C6FF" />
-                    <GradientStop Offset="0.45" Color="#D2E4FF" />
-                    <GradientStop Offset="0.78" Color="#D5F5FF" />
-                    <GradientStop Offset="1" Color="#EFFCFF" />
-                </LinearGradientBrush>
-            </Border.Background>
-        </Border>
+        <Border Background="{DynamicResource WindowBackgroundBrush}" />
 
         <!-- 第2层：光斑（径向渐变） -->
         <Grid ClipToBounds="True">
-            <!-- 左上紫光 -->
+            <!-- 左上光斑 -->
             <Ellipse Width="640" Height="640"
                      HorizontalAlignment="Left" VerticalAlignment="Top"
-                     Margin="-200,-220,0,0">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Offset="0" Color="#66937CFF" />
-                        <GradientStop Offset="0.55" Color="#22937CFF" />
-                        <GradientStop Offset="1" Color="#00937CFF" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
+                     Margin="-200,-220,0,0" Fill="{DynamicResource BackdropTopGlowBrush}" />
 
-            <!-- 中间偏右青光 -->
+            <!-- 右侧光斑 -->
             <Ellipse Width="760" Height="760"
                      HorizontalAlignment="Right" VerticalAlignment="Top"
-                     Margin="0,140,-180,0">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Offset="0" Color="#665AD8FF" />
-                        <GradientStop Offset="0.5" Color="#225AD8FF" />
-                        <GradientStop Offset="1" Color="#005AD8FF" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
+                     Margin="0,140,-180,0" Fill="{DynamicResource BackdropRightGlowBrush}" />
 
             <!-- 右下白亮光 -->
             <Ellipse Width="600" Height="600"
@@ -59,18 +34,10 @@
                 </Ellipse.Fill>
             </Ellipse>
 
-            <!-- 左下淡青光 -->
+            <!-- 左下光斑 -->
             <Ellipse Width="480" Height="480"
                      HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                     Margin="-160,0,0,-200">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Offset="0" Color="#556AD8FF" />
-                        <GradientStop Offset="0.55" Color="#226AD8FF" />
-                        <GradientStop Offset="1" Color="#006AD8FF" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
+                     Margin="-160,0,0,-200" Fill="{DynamicResource BackdropBottomGlowBrush}" />
         </Grid>
 
         <!-- 第3层：左上角点阵（底部渐隐） -->
