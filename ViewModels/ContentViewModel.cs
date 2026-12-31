@@ -15,6 +15,8 @@ using D8_Demo.Enum;
 using D8_Demo.Models;
 using D8_Demo.Tool;
 using MiniExcelLibs;
+using MiniExcelLibs.Attributes;
+using MiniExcelLibs.OpenXml;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Models;
@@ -363,25 +365,59 @@ public sealed partial class ContentViewModel : ReactiveObject
             if (format == "Excel")
             {
                 fileName = $"卡片信息_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-                var cards = Cards.ToArray();
-                await Task.Run(() => MiniExcel.SaveAs(Path.Combine(desktop, fileName), cards, sheetName: "卡片信息"));
+                var rows = Cards.Select(card => new Dictionary<string, object>
+                {
+                    [nameof(Card.SN)] = card.SN ?? "",
+                    [nameof(Card.UID16)] = card.UID16 ?? "",
+                    [nameof(Card.UID16_)] = card.UID16_ ?? "",
+                    [nameof(Card.UID10)] = card.UID10 ?? "",
+                    [nameof(Card.UID10_)] = card.UID10_ ?? "",
+                    [nameof(Card.ATS)] = card.ATS ?? "",
+                    [nameof(Card.Time)] = card.Time
+                }).ToArray();
+                var configuration = new OpenXmlConfiguration
+                {
+                    DynamicColumns =
+                    [
+                        new DynamicExcelColumn(nameof(Card.SN)) { Width = 20 },
+                        new DynamicExcelColumn(nameof(Card.UID16)) { Width = 14 },
+                        new DynamicExcelColumn(nameof(Card.UID16_)) { Width = 14 },
+                        new DynamicExcelColumn(nameof(Card.UID10)) { Width = 16 },
+                        new DynamicExcelColumn(nameof(Card.UID10_)) { Width = 16 },
+                        new DynamicExcelColumn(nameof(Card.ATS)) { Width = 48 },
+                        new DynamicExcelColumn(nameof(Card.Time)) { Width = 24 }
+                    ]
+                };
+                await Task.Run(() => MiniExcel.SaveAs(Path.Combine(desktop, fileName), rows,
+                    sheetName: "卡片信息", configuration: configuration));
             }
             else
             {
                 if (!Mdb.IsEngineInstalled())
                 {
-                    await ShowMessage("警告", "未检测到可用的 Microsoft Access 数据库引擎。请安装与程序位数匹配的引擎，或选择保存为 Excel。");
+                    await ShowMessage("警告", "未检测到可用的 Microsoft Access 数据库驱动。请安装与程序位数匹配的 Access 数据库引擎，或选择保存为 Excel。");
                     return;
                 }
 
                 fileName = "卡片信息.mdb";
                 var destination = Path.Combine(desktop, fileName);
-                var sqls = new List<string> { "DELETE FROM kahao" };
-                sqls.AddRange(Cards.Select(card =>
-                    $"INSERT INTO kahao (SN, ATS, UID16, UID16_, UID10, UID10_, [Time]) VALUES ('{card.SN}', '{card.ATS}', '{card.UID16}', '{card.UID16_}', '{card.UID10}', '{card.UID10_}', #{card.Time:yyyy-MM-dd HH:mm:ss}#)"));
+                var cards = Cards.ToArray();
                 var template = Path.Combine(AppContext.BaseDirectory, "temple", fileName);
-                await Task.Run(() => File.Copy(template, destination, true));
-                await _mdb.ExecuteBatch(destination, sqls);
+                await Task.Run(() =>
+                {
+                    // 数据全部写入后再替换桌面上的旧文件。
+                    var pending = Path.Combine(desktop, $"{Guid.NewGuid():N}.mdb");
+                    try
+                    {
+                        File.Copy(template, pending);
+                        _mdb.SaveCards(pending, cards);
+                        File.Move(pending, destination, overwrite: true);
+                    }
+                    finally
+                    {
+                        File.Delete(pending);
+                    }
+                });
             }
             await ShowMessage("成功", $"已保存到桌面：{fileName}");
         }

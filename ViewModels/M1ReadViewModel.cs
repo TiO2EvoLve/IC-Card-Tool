@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using D8_Demo.Views;
-using DryIoc;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Models;
 
@@ -36,6 +35,7 @@ public partial class M1ReadViewModel : ViewModelBase
     public ObservableCollection<SectorViewModel> Sectors { get; } = new();
     private readonly CardHelper CardHelper;
     private readonly ContentViewModel CVM;
+    private readonly LoadM1KeyViewModel _loadKeys;
 
     [ObservableProperty] private M1BlockEditor editor = new();
     [ObservableProperty] private bool wholeMode;
@@ -47,10 +47,11 @@ public partial class M1ReadViewModel : ViewModelBase
     private string[]? _readKeys;
     private bool _readWithKeyA;
     
-    public M1ReadViewModel(CardHelper cardHelper, ContentViewModel contentViewModel)
+    public M1ReadViewModel(CardHelper cardHelper, ContentViewModel contentViewModel, LoadM1KeyViewModel loadKeys)
     {
         CardHelper = cardHelper;
         CVM = contentViewModel;
+        _loadKeys = loadKeys;
         for (int i = 0; i < 16; i++) Sectors.Add(new SectorViewModel(i, this));
     }
     
@@ -221,7 +222,7 @@ public partial class M1ReadViewModel : ViewModelBase
         if (App.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop ||
             desktop.MainWindow == null) return;
 
-        var view = App.Container.Resolve<LoadM1KeyView>();
+        var view = new LoadM1KeyView(_loadKeys);
         var mode = KeyMode;
         view.Prepare(mode, GetSectorKeys() ?? new string[Sectors.Count]);
         var keys = await view.ShowDialog<string[]?>(desktop.MainWindow);

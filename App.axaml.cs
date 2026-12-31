@@ -6,14 +6,11 @@ using D8_Demo.Service.Chip;
 using D8_Demo.Tool;
 using D8_Demo.ViewModels;
 using D8_Demo.Views;
-using D8_Demo.Views.UserControl;
-using DryIoc;
 
 namespace D8_Demo;
 
 public partial class App : Application
 {
-    public static Container Container { get; private set; }
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -21,45 +18,21 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Container = new Container();
-        
-        Container.Register<SettingsManage>(Reuse.Singleton);
-        Container.Register<CardHelper>(Reuse.Singleton);
-        Container.Register<Mdb>(Reuse.Singleton);
-        Container.Register<CardErrorService>(Reuse.Singleton);
-
-        // ChipIdentificationService 按出厂信息选择对应的厂商判定器
-        Container.Register<FmcosChipReader>(Reuse.Singleton);
-        Container.Register<HycosChipReader>(Reuse.Singleton);
-        Container.Register<ChipIdentificationService>(Reuse.Singleton);
-
-        Container.Register<MainWindowViewModel>(Reuse.Singleton);
-        Container.Register<MenuViewModel>(Reuse.Singleton);
-        Container.Register<ContentViewModel>(Reuse.Singleton);
-        Container.Register<SettingsViewModel>(Reuse.Singleton);
-        Container.Register<FmcosResultViewModel>(Reuse.Singleton);
-        Container.Register<HycosResultViewModel>(Reuse.Singleton);
-        Container.Register<CardCheckViewModel>(Reuse.Singleton);
-        Container.Register<M1ReadViewModel>(Reuse.Singleton);
-        Container.Register<LoadM1KeyViewModel>(Reuse.Singleton);
-
-        Container.Register<MainWindow>();
-        Container.Register<ReadView>();
-        Container.Register<CardCheckView>();
-        Container.Register<M1ReadView>();
-        Container.Register<SettingView>();
-        Container.Register<LoadM1KeyView>();
-
-        DataTemplates.Add(new ViewLocator(Container));
-        
-        Container.Resolve<CardErrorService>();
-
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var mainWindow = Container.Resolve<MainWindow>();
-            mainWindow.DataContext = Container.Resolve<MainWindowViewModel>();
-            desktop.MainWindow = mainWindow;
-            desktop.Exit += (_, _) => Container.Dispose();
+            var settings = new SettingsManage();
+            var reader = new CardHelper();
+            var content = new ContentViewModel(reader, settings, new Mdb());
+            var identification = new ChipIdentificationService(reader, new FmcosChipReader(reader), new HycosChipReader(reader));
+            var fmcosResult = new FmcosResultViewModel(reader, new CardErrorService(), content);
+            var cardCheck = new CardCheckViewModel(reader, content, settings, identification, fmcosResult, new HycosResultViewModel());
+            var m1 = new M1ReadViewModel(reader, content, new LoadM1KeyViewModel(reader, content));
+
+            desktop.MainWindow = new MainWindow
+            {
+                DataContext = new MainWindowViewModel(new MenuViewModel(content), content,
+                    new SettingsViewModel(settings), cardCheck, m1)
+            };
         }
 
         base.OnFrameworkInitializationCompleted();

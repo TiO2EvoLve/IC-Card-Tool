@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using D8_Demo.Models;
 
 namespace D8_Demo.Tool;
@@ -21,7 +22,7 @@ public class SettingsManage
         if (File.Exists(FilePath))
         {
             var json = File.ReadAllText(FilePath);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            return JsonSerializer.Deserialize(json, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
         }
 
         return new AppSettings();
@@ -29,7 +30,13 @@ public class SettingsManage
 
     public void Save()
     {
-        var json = JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(Settings, SettingsJsonContext.Default.AppSettings);
         File.WriteAllText(FilePath, json);
     }
+}
+
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal partial class SettingsJsonContext : JsonSerializerContext
+{
 }

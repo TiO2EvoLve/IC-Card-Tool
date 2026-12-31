@@ -5,7 +5,8 @@
         <Nullable>enable</Nullable>
         <UseAvalonia>true</UseAvalonia>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <BuiltInComInteropSupport Condition="'$(PublishAot)' != 'true'">true</BuiltInComInteropSupport>
+        <BuiltInComInteropSupport Condition="'$(PublishAot)' == 'true'">false</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <LangVersion>default</LangVersion>
@@ -13,6 +14,9 @@
         <ApplicationIcon>Assets\avalonia-logo.ico</ApplicationIcon>
         <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+        <DefineConstants>$(DefineConstants);NATIVE_AOT</DefineConstants>
     </PropertyGroup>
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
       <PlatformTarget>AnyCPU</PlatformTarget>
@@ -43,7 +47,6 @@
         </PackageReference>
         <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageReference Include="DryIoc" Version="5.4.3" />
         <PackageReference Include="Irihi.Ursa" Version="2.3.1" />
         <PackageReference Include="Irihi.Ursa.Themes.Semi" Version="2.3.1" />
         <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
@@ -58,7 +61,8 @@
         <PackageReference Include="Semi.Avalonia" Version="12.1.0.1" />
         <PackageReference Include="Semi.Avalonia.AvaloniaEdit" Version="12.0.0" />
         <PackageReference Include="Stateless" Version="5.20.1" />
-        <PackageReference Include="System.Data.OleDb" Version="11.0.0" />
+        <PackageReference Include="System.Data.OleDb" Version="11.0.0" Condition="'$(PublishAot)' != 'true'" />
+        <PackageReference Include="System.Data.Odbc" Version="11.0.1" Condition="'$(PublishAot)' == 'true'" />
         <PackageReference Include="System.Reactive" Version="7.0.0" />
         <PackageReference Include="Tomlyn" Version="2.11.1" />
     </ItemGroup>

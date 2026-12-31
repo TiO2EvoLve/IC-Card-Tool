@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Tomlyn;
+using Tomlyn.Serialization;
 
 namespace D8_Demo.Service;
 
@@ -19,8 +20,7 @@ public class CardErrorService
 
         var toml = File.ReadAllText(path, Encoding.UTF8);
 
-        var data = TomlSerializer.Deserialize<
-            Dictionary<string, Dictionary<string, string>>>(toml);
+        var data = TomlSerializer.Deserialize(toml, CardErrorTomlContext.Default.ErrorTables);
 
         _errors = new Dictionary<string, string>(
             StringComparer.OrdinalIgnoreCase);
@@ -43,4 +43,9 @@ public class CardErrorService
             ? message
             : $"未知错误：{errorCode}";
     }
+}
+
+[TomlSerializable(typeof(Dictionary<string, Dictionary<string, string>>), TypeInfoPropertyName = "ErrorTables")]
+internal partial class CardErrorTomlContext : TomlSerializerContext
+{
 }

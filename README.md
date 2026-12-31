@@ -60,6 +60,8 @@ flowchart LR
 
 ## 快速上手
 
+从 [GitHub Releases](https://github.com/TiO2EvoLve/IC-Card-Tool/releases) 下载 `D8_Demo-win-x64-AOT.zip`，解压整个目录。Native AOT 包已包含运行所需的 .NET 组件。导出 MDB 时，另需安装带 64 位 ODBC 驱动的 Microsoft Access 数据库引擎。
+
 1. 接上德卡 D8 读卡器，启动 `D8_Demo.exe`。
 2. 在左侧设置端口号和波特率，点击「打开端口」。界面默认值为 `100`、`115200`，按手头设备的连接方式调整。
 3. 登记卡片时打开「卡片读取」并点击「读取」，查芯片时进入「小号判断」，维护扇区时进入「M1读写」。
@@ -75,13 +77,13 @@ flowchart LR
 dotnet run --project .\D8_Demo.csproj
 ```
 
-发布供另一台 Windows x64 机器使用时，可生成一份依赖 .NET 11 运行时的发行目录。
+本地发布 Native AOT 版本还需要安装 Visual Studio 的「使用 C++ 的桌面开发」工作负载。
 
 ```powershell
-dotnet publish .\D8_Demo.csproj -c Release -r win-x64 --self-contained false
+dotnet publish .\D8_Demo.csproj -c Release -r win-x64 -p:PublishAot=true
 ```
 
-发布文件位于 `bin/Release/net11.0-windows/win-x64/publish/`。分发时保留整个目录，让 EXE 能找到读卡器 DLL、配置和 MDB 模板。
+发布文件位于 `bin/Release/net11.0-windows/win-x64/publish/`。分发时保留整个目录，让 EXE 能找到读卡器 DLL、配置和 MDB 模板。将包含发布工作流的提交打上版本标签（例如 `v1.0.0`）并推送到 GitHub，构建成功后会自动创建对应的 Release，并附上 ZIP。
 
 ## 项目结构
 
